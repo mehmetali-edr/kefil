@@ -13,6 +13,7 @@ import { Avatar, nameOf } from "./Bits";
 import { ShareRow, useQr } from "./Invite";
 
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const DEMO = ["Ali", "Ayşe", "Can", "Deniz", "Ece", "Selin", "Mert", "Zeynep", "Burak"];
 
 export function useFriends(wallet?: string) {
   const [data, setData] = useState<Friends | null>(null);
@@ -67,7 +68,7 @@ function FriendRow({ f, pick, onPick, action }: { f: FriendCard; pick?: boolean;
 
 export function FriendsPanel({ state }: { state: ChainState | null }) {
   const { actor, becomeGuest } = useActor();
-  const personas = useMemo(() => (state ? Object.entries(state.people).filter(([w]) => state.kinds?.[w] !== "agent") : []), [state]);
+  const personas = useMemo(() => (state ? Object.entries(state.people).filter(([, n]) => DEMO.includes(n)).sort((a, b) => DEMO.indexOf(a[1]) - DEMO.indexOf(b[1])) : []), [state]);
   const [viewAs, setViewAs] = useState<string>("");
   const me = actor?.publicKey.toBase58();
   const wallet = me ?? viewAs ?? personas[0]?.[0];
