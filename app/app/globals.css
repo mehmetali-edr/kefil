@@ -326,3 +326,4 @@ select.input { appearance: none; }
   .passport-stats { grid-template-columns: repeat(2, 1fr); }
   .passport-cols { grid-template-columns: 1fr; }
 }
+.vouch-graph { margin-bottom: 16px; }

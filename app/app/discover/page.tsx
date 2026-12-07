@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useChain } from "@/lib/useChain";
 import { Avatar, KindTag } from "@/components/Bits";
+import { VouchGraph } from "@/components/VouchGraph";
 import { InviteButton, RisingChip, ScoreRing, useDiscover } from "@/components/Discover";
 
 export default function DiscoverPage() {
@@ -23,6 +24,7 @@ export default function DiscoverPage() {
           </p>
         </div>
       </div>
+      {state && <VouchGraph state={state} />}
       {!d && <div className="empty">Ranking wallets from devnet…</div>}
       <div className="grid" style={{ gap: 12 }}>
         {d?.ranking.map((r, i) => (
