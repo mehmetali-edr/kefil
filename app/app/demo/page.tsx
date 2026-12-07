@@ -75,7 +75,7 @@ export default function DemoPage() {
             Demo: one circle, one default
           </h1>
           <p className="muted" style={{ maxWidth: 640, marginTop: 8 }}>
-            Ali, Ayşe, Can, Deniz and Ece are five server-held devnet wallets. Every step below is a real transaction. Can will skip round 2: watch his trust market settle NO, the insurers get paid and the others earn their reputation badges.
+            Ali, Ayşe, Can, Deniz and Ece are five server-held devnet wallets. Every step below is a real transaction. Deniz will miss a deadline and recover with a catch-up plan; Can will skip round 2: watch his trust market settle NO, the insurers get paid and the others earn their reputation badges.
           </p>
         </div>
         <div className="row">
@@ -160,7 +160,7 @@ export default function DemoPage() {
               <div className="serif" style={{ fontSize: 34, color: "var(--gold-3)" }}>
                 Press play to open a fresh circle
               </div>
-              <p>About three minutes from start to badges. Round 2 waits 70 seconds for Can&apos;s deadline and grace period.</p>
+              <p>About three minutes from start to badges. Round 2 waits 90 seconds for the deadline and grace period: Deniz catches up in time, Can doesn&apos;t.</p>
             </div>
           )}
         </div>

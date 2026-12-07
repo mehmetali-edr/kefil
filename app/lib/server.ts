@@ -49,6 +49,13 @@ export const adminKey = () => loadKey("admin");
 export const personKey = (p: string) => loadKey(keyName(p));
 
 export const conn = connection();
+function readJson<T>(p: string, fallback: T): T {
+  try {
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
 export function programAs(kp: Keypair) {
   return getProgram(new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" }));
 }
@@ -172,6 +179,7 @@ async function fetchState(): Promise<ChainState> {
     people: (CHAIN as any).people ?? {},
     kinds: (CHAIN as any).kinds ?? {},
     agents: (CHAIN as any).agents ?? {},
+    recoveries: readJson(path.join(DATA_DIR, "recoveries.json"), []),
     chainTime: now,
     fetchedAt: Date.now(),
   };

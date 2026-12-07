@@ -149,6 +149,11 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                     <span className="name">{name}</span>
                     <KindTag s={s} w={m.member} />
                     {rising.has(m.member) && !m.defaulted && <RisingChip why={rising.get(m.member)} />}
+                    {(s.recoveries ?? []).filter((r) => r.circle === c.id && r.member === m.member).map((r) => (
+                      <span key={r.sig} className="chip recovered" title={`Missed the round ${r.round + 1} deadline, caught up in the grace period${r.penalty ? ` with a ${r.penalty} tUSDC late fee to the recipient` : ""}`}>
+                        ↺ recovered R{r.round + 1}
+                      </span>
+                    ))}
                     <span className={`chip ${m.trust >= 0.75 ? "yes" : m.trust >= 0.5 ? "warn" : "no"}`}>trust {Math.round(m.trust * 100)}%</span>
                     {m.outcome !== "open" && <span className={`chip ${m.outcome === "yes" ? "yes" : "no"}`}>settled {m.outcome.toUpperCase()}</span>}
                     {pos >= 0 && <span className="chip">receives round {pos + 1}</span>}
@@ -182,7 +187,12 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                       </button>
                     </>
                   )}
-                  {active && !paid && !m.defaulted && now <= late && s.people[m.member] && (
+                  {active && !paid && !m.defaulted && now > due && now <= late && s.people[m.member] && (
+                    <button className="btn sm" disabled={!!busy} onClick={() => act(name, "recover")} title="Collection agent catch-up plan: pay the installment now plus a 5% late fee to this round's recipient">
+                      {busy === name + "recover" ? <span className="spinner" /> : null} Catch-up plan
+                    </button>
+                  )}
+                  {active && !paid && !m.defaulted && now <= due && s.people[m.member] && (
                     <button className="btn ghost sm" disabled={!!busy} onClick={() => act(name, "contribute")}>
                       {busy === name + "contribute" ? <span className="spinner" /> : null} Pay as {name}
                     </button>

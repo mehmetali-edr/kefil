@@ -2,6 +2,7 @@
 import { ALL_PERSONAS, adminKey, getCircle, getState, ix, personKey, sendIxs } from "@/lib/server";
 import { recipientOf, requiredStake } from "@/lib/chain";
 import { programError } from "@/lib/errors";
+import { recover } from "@/lib/recovery";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,8 @@ export async function POST(req: Request) {
       sig = await sendIxs([await ix.start(admin, c)], [admin]);
     } else if (action === "contribute") {
       sig = await sendIxs([await ix.contribute(kp, c)], [kp]);
+    } else if (action === "recover") {
+      sig = (await recover(kp, c, (await getState(0)).chainTime)).sig;
     } else if (action === "markDefault") {
       if (!member) throw new Error("Pick a member");
       sig = await sendIxs([await ix.markDefault(kp, c, member), await ix.resolve(kp, c, member)], [kp]);

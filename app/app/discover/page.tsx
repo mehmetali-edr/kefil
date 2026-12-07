@@ -37,6 +37,10 @@ export default function DiscoverPage() {
                 <KindTag s={state} w={r.wallet} />
                 <span className={`chip ${r.defaults ? "no" : r.completed ? "gold" : ""}`}>{r.tier}</span>
                 {r.rising && <RisingChip why={r.risingWhy} />}
+                {(() => {
+                  const n = (state?.recoveries ?? []).filter((x) => x.member === r.wallet).length;
+                  return n ? <span className="chip recovered" title="Missed a deadline but caught up in the grace period with a late fee">↺ recovered {n > 1 ? `×${n}` : ""}</span> : null;
+                })()}
                 {r.rising && <span className="note">{r.risingWhy}</span>}
               </div>
               <p className="note">{r.reason}</p>

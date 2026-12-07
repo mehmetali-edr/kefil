@@ -11,6 +11,7 @@ import { LAMPORTS_PER_SOL, SystemProgram, Transaction, type Keypair } from "@sol
 import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction, getAccount } from "@solana/spl-token";
 import { BN } from "@anchor-lang/core";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { recover } from "./recovery";
 import { DATA_DIR, PEOPLE, adminKey, ata, conn, getCircle, getState, ix, personKey, programAs, sendIxs, sendTx } from "./server";
 import { MINT, lateAfter, recipientOf, requiredStake, toUnits, type CircleView } from "./chain";
 
@@ -19,13 +20,13 @@ export type DemoLog = { step: string; text: string; sigs: string[]; at: number }
 export type Demo = { circleId?: number; done: string[]; log: DemoLog[]; busy?: boolean };
 
 export const STEPS = [
-  { id: "create", title: "Open the circle", text: "100 tUSDC a round, 5 members, 60-second rounds, 10s grace, 20 tUSDC minimum self-stake." },
+  { id: "create", title: "Open the circle", text: "100 tUSDC a round, 5 members, 60-second rounds, 30s grace, 20 tUSDC minimum self-stake." },
   { id: "join", title: "Members join with self-stake", text: "Each member's stake opens the YES side of their own trust market." },
   { id: "market", title: "Friends vouch, late receivers insure", text: "Ayşe vouches for Ali, Ece and Deniz back each other, and both insure against Can." },
   { id: "start", title: "Lock the payout order by trust", text: "Highest trust receives first. Can has the lowest score, so he receives last." },
   { id: "round1", title: "Round 1: everyone pays", text: "500 tUSDC pot goes to the first in line." },
-  { id: "round2", title: "Round 2: Can does not pay", text: "Four members pay. Can stays silent. The collection agent starts reminding him." },
-  { id: "default", title: "Deadline + grace pass: default", text: "Anyone can now mark the default. Can's market settles NO and round 2 pays out." },
+  { id: "round2", title: "Round 2: Can and Deniz miss it", text: "Ali, Ayşe and Ece pay. Can stays silent; Deniz forgets. The collection agent starts reminding both." },
+  { id: "default", title: "Deniz recovers, Can defaults", text: "After the deadline the collection agent offers a catch-up plan: Deniz pays in the grace period with a 5% late fee to the recipient and gets a \"recovered\" mark. Can doesn't; after the grace period his default is marked, his market settles NO and round 2 pays out." },
   { id: "claim", title: "Insurers get paid", text: "Ece and Deniz split Can's whole pool: his self-stake plus the YES side." },
   { id: "finish", title: "Rounds 3-4 and the circle completes", text: "Can's own round is skipped. Everyone else receives their pot." },
   { id: "badges", title: "Markets settle YES, badges minted", text: "Honest members get a soulbound reputation record that lowers their next self-stake." },
@@ -92,7 +93,7 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
     const t = new Date();
     const name = `Demo circle · ${t.toISOString().slice(11, 16)} UTC`;
     const create = await programAs(admin)
-      .methods.createCircle(new BN(id), toUnits(100), 5, new BN(60), new BN(10), toUnits(20), name)
+      .methods.createCircle(new BN(id), toUnits(100), 5, new BN(60), new BN(30), toUnits(20), name)
       .accounts({ admin: admin.publicKey, mint: MINT, tokenProgram: TOKEN_PROGRAM_ID })
       .instruction();
     sigs.push(await sendIxs([create], [admin]));
@@ -145,7 +146,7 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
 
   if (step === "round1" || step === "round2") {
     const circle = need(c);
-    const payers = step === "round1" ? PEOPLE : PEOPLE.filter((p) => p !== "Can");
+    const payers = step === "round1" ? PEOPLE : PEOPLE.filter((p) => p !== "Can" && p !== "Deniz");
     await Promise.all(
       payers.map(async (p) => {
         const m = circle.markets.find((x) => x.member === ppl[p].publicKey.toBase58());
@@ -153,7 +154,7 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
         sigs.push(await sendIxs([await ix.contribute(ppl[p], circle)], [ppl[p]]));
       })
     );
-    if (step === "round2") return { text: "Ali, Ayşe, Deniz and Ece paid round 2. Can did not.", sigs };
+    if (step === "round2") return { text: "Ali, Ayşe and Ece paid round 2. Can and Deniz did not.", sigs };
     const fresh = await getCircle(circle.id);
     const r = recipientOf(fresh, fresh.currentRound)!;
     sigs.push(await sendIxs([await ix.payout(admin, fresh, r)], [admin]));
@@ -164,7 +165,25 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
   if (step === "default") {
     let circle = need(c);
     const can = ppl.Can.publicKey.toBase58();
-    // Wait for the cluster clock to pass deadline + grace (the UI shows a countdown).
+    // 1) Deadline passes: the collection agent offers Deniz a catch-up plan; she takes it in the grace period.
+    let recovered = "";
+    for (let i = 0; i < 60; i++) {
+      const s = await getState(0);
+      if (s.chainTime > circle.roundStartedAt + circle.roundSecs + 1) break;
+      await sleep(1500);
+    }
+    try {
+      const fresh = await getCircle(circle.id);
+      const dm = fresh.markets.find((x) => x.member === ppl.Deniz.publicKey.toBase58());
+      if (dm && !dm.paidRounds.includes(fresh.currentRound)) {
+        const r = await recover(ppl.Deniz, fresh, (await getState(0)).chainTime);
+        sigs.push(r.sig);
+        recovered = `Deniz missed the deadline, took the collection agent's catch-up plan in the grace period (100 + ${r.penalty} tUSDC late fee to the recipient) and is marked "recovered", not defaulted. `;
+      }
+    } catch (e) {
+      console.error("[demo] recovery", e);
+    }
+    // 2) Wait for the cluster clock to pass deadline + grace (the UI shows a countdown).
     for (let i = 0; i < 40; i++) {
       const s = await getState(0);
       if (s.chainTime > lateAfter(circle) + 1) break;
@@ -185,7 +204,7 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
     const r = recipientOf(circle, circle.currentRound)!;
     sigs.push(await sendIxs([await ix.payout(admin, circle, r)], [admin]));
     const s = await getState(0);
-    return { text: `Can marked as defaulted, his market settled NO. Round 2 pot of ${circle.pot} tUSDC paid to ${s.people[r]}.`, sigs };
+    return { text: recovered + `Can marked as defaulted, his market settled NO. Round 2 pot of ${circle.pot} tUSDC paid to ${s.people[r]}.`, sigs };
   }
 
   if (step === "claim") {

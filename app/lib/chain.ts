@@ -112,6 +112,8 @@ export type ChainState = {
   kinds: Record<string, "human" | "agent">;
   /** AI agent wallets: role and starting treasury */
   agents: Record<string, { name: string; role: string; key: string; treasury: number }>;
+  /** Catch-up payments made in the grace period (recovery plan, off-chain record) */
+  recoveries: { circle: number; member: string; round: number; penalty: number; sig: string; at: number }[];
   /** Unix seconds from the cluster clock (deadlines use it). */
   chainTime: number;
   fetchedAt: number;
