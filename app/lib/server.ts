@@ -182,7 +182,8 @@ async function fetchState(): Promise<ChainState> {
     // hide a circle whose name was garbled by a wrong client encoding
     circles: circles.filter((x) => !x.name.includes("�")).sort((a, b) => b.createdAt - a.createdAt),
     reputations,
-    people: (CHAIN as any).people ?? {},
+    // guests and wallets named themselves in a memo; demo personas win
+    people: { ...memos.names, ...((CHAIN as any).people ?? {}) },
     kinds: (CHAIN as any).kinds ?? {},
     agents: (CHAIN as any).agents ?? {},
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

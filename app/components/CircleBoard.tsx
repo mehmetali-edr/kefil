@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { GunCalendar } from "./Schedule";
+import { InviteModal } from "./Invite";
 import { useCallback, useState } from "react";
 import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
 import { refreshChain } from "@/lib/useChain";
@@ -16,6 +17,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
   const now = useChainNow(s);
   const [trade, setTrade] = useState<TradeReq | null>(null);
   const [share, setShare] = useState<{ member: string; name: string } | null>(null);
+  const [invite, setInvite] = useState(false);
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState("");
   const closeToast = useCallback(() => setToast(null), []);
@@ -210,6 +212,25 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
             );
           })}
         </div>
+        {c.state === "open" && c.members.length < c.maxMembers && (
+          <div className="card pad row between wrap" style={{ gap: 10 }}>
+            <span>
+              {c.maxMembers - c.members.length} seat{c.maxMembers - c.members.length > 1 ? "s" : ""} open. Invite friends with a link or QR: they see the calendar and their stake and join in one tap, even without a wallet.
+            </span>
+            <button className="btn" onClick={() => setInvite(true)}>
+              Invite · link + QR
+            </button>
+          </div>
+        )}
+        {c.state === "completed" && (
+          <div className="card pad row between wrap" style={{ gap: 10 }}>
+            <span>The gün is complete. Share the report card: who paid on time, who recovered, who defaulted and what the trust markets paid.</span>
+            <Link className="btn" href={`/circle/${c.id}/report`}>
+              Report card
+            </Link>
+          </div>
+        )}
+        {invite && <InviteModal circle={c.id} name={c.name} onClose={() => setInvite(false)} />}
         {c.state === "open" && (
           <>
             {c.members.length >= 2 && (

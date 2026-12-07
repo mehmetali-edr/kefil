@@ -9,6 +9,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3400"),
   title: "Kefil · Savings circles with a trust market on every member",
   description:
     "A rotating savings circle on Solana where every member has a market: friends vouch, late receivers insure, and defaults settle on-chain without an oracle.",
