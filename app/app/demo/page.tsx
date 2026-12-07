@@ -20,6 +20,8 @@ export default function DemoPage() {
   const [err, setErr] = useState("");
   const autoRef = useRef(false);
   autoRef.current = auto;
+  const demoRef = useRef<unknown>(null);
+  demoRef.current = demo;
 
   useEffect(() => {
     fetch("/api/demo")
@@ -35,7 +37,7 @@ export default function DemoPage() {
     setBusy(true);
     setErr("");
     try {
-      const r = await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      const r = await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, demo: action === "next" ? demoRef.current : null }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setDemo(j.demo);

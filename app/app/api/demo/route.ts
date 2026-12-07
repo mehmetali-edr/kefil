@@ -1,4 +1,4 @@
-import { STEPS, readDemo, resetDemo, runNext } from "@/lib/demo";
+import { STEPS, adoptDemo, readDemo, resetDemo, runNext } from "@/lib/demo";
 import { programError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +11,14 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const { action } = await req.json().catch(() => ({ action: "next" }));
+  const { action, demo: known } = await req.json().catch(() => ({ action: "next" }));
   if (action === "reset") {
     if (running) return Response.json({ error: "A step is still running." }, { status: 409 });
     resetDemo();
     return Response.json({ steps: STEPS, demo: readDemo(), running });
   }
   if (running) return Response.json({ error: "A step is already running." }, { status: 409 });
+  adoptDemo(known);
   running = true;
   try {
     const demo = await runNext();

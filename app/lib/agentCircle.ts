@@ -42,6 +42,11 @@ function writeRun(r: AgentRun) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(r, null, 2));
 }
+export function adoptRun(d: unknown) {
+  const x = d as AgentRun | null;
+  if (!x || !Array.isArray(x.done) || !Array.isArray(x.feed)) return;
+  writeRun(x); // the browser is the source of truth for its own run
+}
 export function resetRun() {
   writeRun({ done: [], feed: [] });
 }

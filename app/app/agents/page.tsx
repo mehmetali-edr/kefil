@@ -21,6 +21,8 @@ export default function AgentsPage() {
   const [err, setErr] = useState("");
   const autoRef = useRef(false);
   autoRef.current = auto;
+  const runRef = useRef<unknown>(null);
+  runRef.current = run;
 
   useEffect(() => {
     fetch("/api/agent-circle")
@@ -36,7 +38,7 @@ export default function AgentsPage() {
     setBusy(true);
     setErr("");
     try {
-      const r = await fetch("/api/agent-circle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      const r = await fetch("/api/agent-circle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, demo: action === "next" ? runRef.current : null }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setRun(j.demo);

@@ -44,6 +44,11 @@ function writeDemo(d: Demo) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(d, null, 2));
 }
+export function adoptDemo(d: unknown) {
+  const x = d as Demo | null;
+  if (!x || !Array.isArray(x.done) || !Array.isArray(x.log)) return;
+  writeDemo(x); // the browser is the source of truth for its own run
+}
 export function resetDemo() {
   writeDemo({ done: [], log: [] });
 }
