@@ -1,7 +1,7 @@
 "use client";
 // Instruction builders for the browser (wallet or guest wallet signs later).
 import { AnchorProvider } from "@anchor-lang/core";
-import { PublicKey, TransactionInstruction, type Connection } from "@solana/web3.js";
+import { PublicKey, SystemProgram, TransactionInstruction, type Connection } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { MINT, getProgram, marketPda, toUnits, vaultPda, type CircleView } from "./chain";
 import { MEMO_PROGRAM } from "./schedule";
@@ -39,3 +39,19 @@ export async function tradeIx(conn: Connection, who: PublicKey, c: CircleView, m
 /** Display name for a wallet that is not a demo persona, as a memo next to the circle (devnet, unverified). */
 export const nameMemo = (who: PublicKey, name: string) =>
   new TransactionInstruction({ programId: new PublicKey(MEMO_PROGRAM), keys: [{ pubkey: who, isSigner: true, isWritable: false }], data: Buffer.from("kefil:name:" + JSON.stringify({ w: who.toBase58(), n: name.slice(0, 20) }), "utf8") });
+
+// Friends: a friend request is a memo signed by the sender plus a 0-lamport
+// transfer to the friend, so it shows up in both wallets' transaction history
+// (getSignaturesForAddress). Two requests in opposite directions = friends.
+export const FRIEND_PREFIX = "kefil:friend:";
+export const INVITE_PREFIX = "kefil:invite:";
+const signedMemo = (who: PublicKey, text: string) => new TransactionInstruction({ programId: new PublicKey(MEMO_PROGRAM), keys: [{ pubkey: who, isSigner: true, isWritable: false }], data: Buffer.from(text, "utf8") });
+export const friendIxs = (from: PublicKey, to: PublicKey, name?: string) => [
+  SystemProgram.transfer({ fromPubkey: from, toPubkey: to, lamports: 0 }),
+  signedMemo(from, FRIEND_PREFIX + JSON.stringify({ f: from.toBase58(), t: to.toBase58(), ...(name ? { n: name.slice(0, 20) } : {}) })),
+];
+/** Invite friends to a gün: they see it on their profile ("invites from friends"). */
+export const inviteIxs = (from: PublicKey, circle: number, to: PublicKey[]) => [
+  ...to.map((t) => SystemProgram.transfer({ fromPubkey: from, toPubkey: t, lamports: 0 })),
+  signedMemo(from, INVITE_PREFIX + JSON.stringify({ f: from.toBase58(), c: circle })),
+];

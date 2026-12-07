@@ -38,7 +38,7 @@ export async function fundGuest(pk: PublicKey) {
   return j.sig as string;
 }
 
-export type Actor = { kind: "wallet" | "guest"; publicKey: PublicKey; send: (ixs: TransactionInstruction[]) => Promise<string> };
+export type Actor = { kind: "wallet" | "guest"; publicKey: PublicKey; send: (ixs: TransactionInstruction[]) => Promise<string>; sendTx: (tx: Transaction) => Promise<string> };
 
 /** The current actor: the connected wallet if any, otherwise the guest wallet (if one exists). */
 export function useActor() {
@@ -49,12 +49,12 @@ export function useActor() {
   useEffect(() => setGuest(loadGuest()), []);
 
   const sendGuest = useCallback(
-    async (kp: Keypair, ixs: TransactionInstruction[]) => {
+    async (kp: Keypair, ixs: TransactionInstruction[] | Transaction) => {
       const conn = connection ?? makeConn();
-      const tx = new Transaction().add(...ixs);
+      const tx = Array.isArray(ixs) ? new Transaction().add(...ixs) : ixs;
       tx.feePayer = kp.publicKey;
-      tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
-      tx.sign(kp);
+      if (Array.isArray(ixs) || !tx.recentBlockhash) tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
+      tx.partialSign(kp);
       const sig = await conn.sendRawTransaction(tx.serialize());
       await confirmTx(conn, sig);
       return sig;
@@ -71,9 +71,14 @@ export function useActor() {
           await confirmTx(connection, sig);
           return sig;
         },
+        sendTx: async (tx) => {
+          const sig = await sendTransaction(tx, connection);
+          await confirmTx(connection, sig);
+          return sig;
+        },
       }
     : guest
-      ? { kind: "guest", publicKey: guest.publicKey, send: (ixs) => sendGuest(guest, ixs) }
+      ? { kind: "guest", publicKey: guest.publicKey, send: (ixs) => sendGuest(guest, ixs), sendTx: (tx) => sendGuest(guest, tx) }
       : null;
 
   const becomeGuest = useCallback(() => {

@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { explorer, reputationPda, requiredStake, type ReputationView } from "@/lib/chain";
 import { refreshChain, useChain } from "@/lib/useChain";
 import { Avatar, Medal, Toast, nameOf } from "@/components/Bits";
 import { PublicKey } from "@solana/web3.js";
+import { useActor } from "@/lib/actor";
+import { FriendsPanel } from "@/components/Friends";
 
 function Badge({ name, rep, wallet }: { name: string; rep?: ReputationView; wallet: string }) {
   const completed = rep?.completed ?? 0;
@@ -46,7 +47,8 @@ function Badge({ name, rep, wallet }: { name: string; rep?: ReputationView; wall
 
 export default function Profile() {
   const { state } = useChain();
-  const { publicKey } = useWallet();
+  const { actor } = useActor();
+  const publicKey = actor?.publicKey;
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const me = publicKey?.toBase58();
@@ -81,7 +83,7 @@ export default function Profile() {
       {me && (
         <div className="card pad row between wrap" style={{ marginBottom: 20 }}>
           <div>
-            <b>Your wallet</b> <span className="mono muted">{me}</span>
+            <b>{actor?.kind === "guest" ? "Your guest wallet" : "Your wallet"}</b> <span className="mono muted">{me}</span>
             <p className="note">Need test money? The faucet sends 500 tUSDC (mock USDC) and a little devnet SOL for fees.</p>
           </div>
           <button className="btn" disabled={busy} onClick={faucet}>
@@ -89,6 +91,7 @@ export default function Profile() {
           </button>
         </div>
       )}
+      <FriendsPanel state={state} />
       <div className="badges">
         {me && <Badge name="You" wallet={me} rep={state?.reputations.find((r) => r.wallet === me)} />}
         {state &&

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { GunCalendar } from "./Schedule";
 import { InviteModal } from "./Invite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
 import { refreshChain } from "@/lib/useChain";
 import { AgentPanel } from "./AgentPanel";
@@ -18,6 +18,9 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
   const [trade, setTrade] = useState<TradeReq | null>(null);
   const [share, setShare] = useState<{ member: string; name: string } | null>(null);
   const [invite, setInvite] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("invite") === "1") setInvite(true);
+  }, []);
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState("");
   const closeToast = useCallback(() => setToast(null), []);

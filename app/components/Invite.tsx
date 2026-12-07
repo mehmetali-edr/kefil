@@ -2,7 +2,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
-function useQr(text: string) {
+export function useQr(text: string) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     if (!text) return;
@@ -11,7 +11,7 @@ function useQr(text: string) {
   return svg;
 }
 
-function ShareRow({ url, text }: { url: string; text: string }) {
+export function ShareRow({ url, text }: { url: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="row wrap" style={{ gap: 8 }}>

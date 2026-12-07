@@ -2,7 +2,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { deadline, lateAfter, type ChainState, type CircleView } from "@/lib/chain";
-import { refreshChain } from "@/lib/useChain";
+import { refreshChain, useChain } from "@/lib/useChain";
+import { PublicKey } from "@solana/web3.js";
+import { useActor } from "@/lib/actor";
+import { inviteIxs } from "@/lib/clientIx";
 import { addPeriods, fmtDate, periodLabel, periodSecs, turns, zonedToDate, type Period, type Schedule } from "@/lib/schedule";
 import { Avatar, Toast, fmtSecs, useChainNow } from "./Bits";
 
@@ -33,6 +36,19 @@ export function NewGun() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; err?: boolean } | null>(null);
 
+  const { actor } = useActor();
+  const { state } = useChain();
+  const [invitees, setInvitees] = useState<string[]>([]);
+  useEffect(() => {
+    const w = new URLSearchParams(location.search).get("with");
+    if (!w) return;
+    const list = w.split(",").filter((x) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0, 7);
+    if (!list.length) return;
+    setInvitees(list);
+    setMembers(Math.min(8, Math.max(3, list.length + 1)));
+    setName("Our gün with friends");
+    setOpen(true);
+  }, []);
   useEffect(() => {
     try {
       const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,8 +77,12 @@ export function NewGun() {
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
+      if (actor && invitees.length)
+        try {
+          await actor.send(inviteIxs(actor.publicKey, j.id, invitees.map((w) => new PublicKey(w))));
+        } catch {}
       await refreshChain();
-      router.push(`/circle/${j.id}`);
+      router.push(`/circle/${j.id}${invitees.length ? "?invite=1" : ""}`);
     } catch (e) {
       setToast({ text: (e as Error).message, err: true });
       setBusy(false);
@@ -91,6 +111,20 @@ export function NewGun() {
           Close
         </button>
       </div>
+      {!!invitees.length && (
+        <div className="row wrap invitees" style={{ gap: 8, margin: "8px 0 4px" }}>
+          <span className="note">With friends:</span>
+          {invitees.map((w) => {
+            const n = state?.people[w] ?? w.slice(0, 4) + "…";
+            return (
+              <span key={w} className="row chip" style={{ gap: 6 }}>
+                <Avatar name={n} size="sm" /> {n}
+              </span>
+            );
+          })}
+          <span className="note">They get the invite on their Friends page{actor ? "" : " once you connect a wallet or continue as guest"}, and you get a link + QR to send.</span>
+        </div>
+      )}
       <div className="gun-form">
         <label>
           Name

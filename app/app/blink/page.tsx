@@ -3,11 +3,10 @@
 // transaction (POST) and has the connected wallet sign it. Same flow dial.to uses.
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { Transaction } from "@solana/web3.js";
-import { confirmTx } from "@/lib/chain";
 import { dialUrl } from "@/lib/actions";
 import { refreshChain } from "@/lib/useChain";
+import { fundGuest, useActor } from "@/lib/actor";
 import { Toast } from "@/components/Bits";
 
 type Act = { label: string; href: string; parameters?: { name: string; label: string }[] };
@@ -20,22 +19,21 @@ function BlinkInner() {
   const [amt, setAmt] = useState("15");
   const [busy, setBusy] = useState("");
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
-  const { publicKey, sendTransaction } = useWallet();
-  const { connection } = useConnection();
+  const { actor, becomeGuest } = useActor();
+  const publicKey = actor?.publicKey;
   useEffect(() => {
     fetch(url).then((r) => r.json()).then(setMeta);
   }, [url]);
 
   async function run(a: Act) {
-    if (!publicKey) return setToast({ text: "Connect a devnet wallet (top right) first.", err: true });
+    if (!actor || !publicKey) return setToast({ text: "Connect a wallet (top right) or continue as guest first.", err: true });
     setBusy(a.label);
     try {
       const r = await fetch(a.href.replace("{amount}", amt), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ account: publicKey.toBase58() }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message);
       const tx = Transaction.from(Buffer.from(j.transaction, "base64"));
-      const sig = await sendTransaction(tx, connection);
-      await confirmTx(connection, sig);
+      const sig = await actor.sendTx(tx);
       await refreshChain();
       setToast({ text: j.message, sig });
       fetch(url).then((r) => r.json()).then(setMeta);
@@ -59,6 +57,25 @@ function BlinkInner() {
           <h3 style={{ fontSize: 20 }}>{meta.title}</h3>
           <p className="note">{meta.description}</p>
           {meta.error && <div className="warn-box">{meta.error.message}</div>}
+          {!actor && (
+            <button
+              className="btn ghost"
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy("guest");
+                try {
+                  await fundGuest(becomeGuest().publicKey);
+                  setToast({ text: "Guest wallet ready with 500 test tUSDC." });
+                } catch (e) {
+                  setToast({ text: (e as Error).message, err: true });
+                } finally {
+                  setBusy("");
+                }
+              }}
+            >
+              {busy === "guest" ? <span className="spinner" /> : null} No wallet? Continue as guest
+            </button>
+          )}
           <div className="row">
             {meta.links.actions.filter((a) => !a.parameters).map((a) => (
               <button key={a.label} className="btn yes" style={{ flex: 1 }} disabled={meta.disabled || !!busy} onClick={() => run(a)}>
