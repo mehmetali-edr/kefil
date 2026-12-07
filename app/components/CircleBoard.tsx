@@ -11,6 +11,7 @@ import { CircleRing } from "./CircleRing";
 import { TradeModal, type TradeReq } from "./TradeModal";
 import { ShareModal } from "./Share";
 import { TrustChart } from "./TrustChart";
+import { PayoutBurst } from "./Payout";
 import { RecommendedPanel, RisingChip, useDiscover } from "./Discover";
 
 export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleView; state: ChainState; compact?: boolean }) {
@@ -233,6 +234,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
             </Link>
           </div>
         )}
+        <PayoutBurst circle={c} state={s} />
         {invite && <InviteModal circle={c.id} name={c.name} onClose={() => setInvite(false)} />}
         {c.state === "open" && (
           <>
