@@ -13,6 +13,7 @@ const NAV = [
   { href: "/discover", label: "Trusted members" },
   { href: "/demo", label: "Live demo" },
   { href: "/profile", label: "Reputation" },
+  { href: "/agents", label: "Agents" },
 ];
 
 export default function Shell({ children }: { children: ReactNode }) {

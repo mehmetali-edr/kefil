@@ -78,7 +78,7 @@ export function TrustChart({ circleId, version, state }: { circleId: number; ver
       <div className="legend">
         {data.members.map((w) => (
           <span key={w}>
-            <i style={{ background: color(w) }} /> {nameOf(state, w)}
+            <i style={{ background: color(w) }} /> {state.kinds?.[w] === "agent" ? "🤖 " : state.kinds?.[w] ? "👤 " : ""}{nameOf(state, w)}
           </span>
         ))}
       </div>

@@ -14,6 +14,51 @@
     "9R2U1uCp1ZWBuYLcSudef7ySG7AfDnBgh5YJTtC1Y57i": "Selin",
     "21LqJRENLqJvno2v7yLfSXahqMGvEtN4oNUdjGZRBPTu": "Mert",
     "HCdPHUJW2cDRQa9BHVb9R4S8XyQczqVKMbZCgsCenDhS": "Zeynep",
-    "8odnXAD8HWG2drB9hpSXuR9bKsJDJnLkgnaHbNLMxhgp": "Burak"
+    "8odnXAD8HWG2drB9hpSXuR9bKsJDJnLkgnaHbNLMxhgp": "Burak",
+    "F38KHSku86XYke2qEaEfRSuHN1LqhHBsJgcbdLrLHN7P": "ComputeBot",
+    "C46TLUaua8HS1wJ42vXMNfaMariZebQDh4qEGnAVhbiQ": "ScraperBot",
+    "6GXZqKw7kGCbVqwa8aTdX4iTPEPt8rFKf5mr1vGATuUf": "TraderBot",
+    "AEfMRbbJ8NyAAYAruYy2ouoazJ4SoFpYcxQqYsstT7o9": "FlakyBot"
+  },
+  "kinds": {
+    "9MJvwfWCr7yh338qGsCFCAawYsqGPrhFveBXs2uhc1AV": "human",
+    "5yEogy1FYn9hdxKAJoaN5ia99VbEktuxZubcYnPnK2Vk": "human",
+    "36D65wPfggqAot3yWTGj2JHi4V5ppRvANfBAa8vbzeLV": "human",
+    "23dDLgkQzYkLWEtTYx7Y2fzgsbtTCgTfGjkz8s543QUy": "human",
+    "7Ni6GzQXXgfiJhknKho188PsFYey9JPJDqgqx7CdaPRV": "human",
+    "9R2U1uCp1ZWBuYLcSudef7ySG7AfDnBgh5YJTtC1Y57i": "human",
+    "21LqJRENLqJvno2v7yLfSXahqMGvEtN4oNUdjGZRBPTu": "human",
+    "HCdPHUJW2cDRQa9BHVb9R4S8XyQczqVKMbZCgsCenDhS": "human",
+    "8odnXAD8HWG2drB9hpSXuR9bKsJDJnLkgnaHbNLMxhgp": "human",
+    "F38KHSku86XYke2qEaEfRSuHN1LqhHBsJgcbdLrLHN7P": "agent",
+    "C46TLUaua8HS1wJ42vXMNfaMariZebQDh4qEGnAVhbiQ": "agent",
+    "6GXZqKw7kGCbVqwa8aTdX4iTPEPt8rFKf5mr1vGATuUf": "agent",
+    "AEfMRbbJ8NyAAYAruYy2ouoazJ4SoFpYcxQqYsstT7o9": "agent"
+  },
+  "agents": {
+    "F38KHSku86XYke2qEaEfRSuHN1LqhHBsJgcbdLrLHN7P": {
+      "name": "ComputeBot",
+      "role": "Buys GPU hours for an inference service",
+      "key": "computebot",
+      "treasury": 600
+    },
+    "C46TLUaua8HS1wJ42vXMNfaMariZebQDh4qEGnAVhbiQ": {
+      "name": "ScraperBot",
+      "role": "Sells cleaned web data, prepays proxy credits",
+      "key": "scraperbot",
+      "treasury": 500
+    },
+    "6GXZqKw7kGCbVqwa8aTdX4iTPEPt8rFKf5mr1vGATuUf": {
+      "name": "TraderBot",
+      "role": "Market-making bot; acts as the circle's risk desk",
+      "key": "traderbot",
+      "treasury": 900
+    },
+    "AEfMRbbJ8NyAAYAruYy2ouoazJ4SoFpYcxQqYsstT7o9": {
+      "name": "FlakyBot",
+      "role": "Ad-revenue bot whose income is drying up",
+      "key": "flakybot",
+      "treasury": 75
+    }
   }
 }

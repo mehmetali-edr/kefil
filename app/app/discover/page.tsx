@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useChain } from "@/lib/useChain";
-import { Avatar } from "@/components/Bits";
+import { Avatar, KindTag } from "@/components/Bits";
 import { InviteButton, RisingChip, ScoreRing, useDiscover } from "@/components/Discover";
 
 export default function DiscoverPage() {
@@ -34,6 +34,7 @@ export default function DiscoverPage() {
             <div className="col" style={{ gap: 6, minWidth: 0 }}>
               <div className="row wrap" style={{ gap: 8 }}>
                 <span className="name">{r.name}</span>
+                <KindTag s={state} w={r.wallet} />
                 <span className={`chip ${r.defaults ? "no" : r.completed ? "gold" : ""}`}>{r.tier}</span>
                 {r.rising && <RisingChip why={r.risingWhy} />}
                 {r.rising && <span className="note">{r.risingWhy}</span>}

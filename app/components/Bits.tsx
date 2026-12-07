@@ -32,8 +32,26 @@ const PALETTE: Record<string, string> = {
   Mert: "linear-gradient(135deg,#e0e8a0,#a8b84a)",
   Zeynep: "linear-gradient(135deg,#c8f0f0,#40b8b0)",
   Burak: "linear-gradient(135deg,#d8d0c8,#8a7a6a)",
+  ComputeBot: "linear-gradient(135deg,#bfe0ff,#5b8def)",
+  ScraperBot: "linear-gradient(135deg,#d9f7c4,#7cc35a)",
+  TraderBot: "linear-gradient(135deg,#ffe2b8,#e08a3c)",
+  FlakyBot: "linear-gradient(135deg,#e6dcf5,#9c86c9)",
 };
-export const SOLID: Record<string, string> = { Ali: "#f0a64e", Ayşe: "#e9775a", Can: "#9a7be0", Deniz: "#4fa3d1", Ece: "#4fbf87", Selin: "#e070a8", Mert: "#a8b84a", Zeynep: "#40b8b0", Burak: "#8a7a6a" };
+export const SOLID: Record<string, string> = { Ali: "#f0a64e", Ayşe: "#e9775a", Can: "#9a7be0", Deniz: "#4fa3d1", Ece: "#4fbf87", Selin: "#e070a8", Mert: "#a8b84a", Zeynep: "#40b8b0", Burak: "#8a7a6a", ComputeBot: "#5b8def", ScraperBot: "#7cc35a", TraderBot: "#e08a3c", FlakyBot: "#9c86c9" };
+
+export function isAgent(s: ChainState | null, w: string) {
+  return s?.kinds?.[w] === "agent";
+}
+/** 🤖 / 👤 tag: on-chain both are plain wallets, the label is off-chain. */
+export function KindTag({ s, w }: { s: ChainState | null; w: string }) {
+  if (!s?.kinds?.[w]) return null;
+  const a = isAgent(s, w);
+  return (
+    <span className={`chip kind ${a ? "agent" : ""}`} title={a ? s.agents?.[w]?.role ?? "AI agent" : "Human member"}>
+      {a ? "🤖 agent" : "👤 human"}
+    </span>
+  );
+}
 
 export function nameOf(s: ChainState | null, w: string) {
   return s?.people[w] ?? short(w);
@@ -42,7 +60,7 @@ export function nameOf(s: ChainState | null, w: string) {
 export function Avatar({ name, size, out }: { name: string; size?: "sm" | "lg"; out?: boolean }) {
   return (
     <span className={`av ${size ?? ""} ${out ? "out" : ""}`} style={{ background: PALETTE[name] ?? "linear-gradient(135deg,#eee,#bbb)" }} title={name}>
-      {name.startsWith("…") || name.includes("…") ? "◎" : name[0]}
+      {name.includes("…") ? "◎" : name.endsWith("Bot") ? "🤖" : name[0]}
     </span>
   );
 }

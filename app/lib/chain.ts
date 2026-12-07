@@ -108,6 +108,10 @@ export type ChainState = {
   reputations: ReputationView[];
   /** Demo personas: wallet -> name */
   people: Record<string, string>;
+  /** wallet -> "human" | "agent" (off-chain label; on-chain both are just wallets) */
+  kinds: Record<string, "human" | "agent">;
+  /** AI agent wallets: role and starting treasury */
+  agents: Record<string, { name: string; role: string; key: string; treasury: number }>;
   /** Unix seconds from the cluster clock (deadlines use it). */
   chainTime: number;
   fetchedAt: number;

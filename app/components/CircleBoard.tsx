@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
 import { refreshChain } from "@/lib/useChain";
 import { AgentPanel } from "./AgentPanel";
-import { Avatar, Gauge, Toast, fmtSecs, nameOf, useChainNow } from "./Bits";
+import { Avatar, Gauge, KindTag, Toast, fmtSecs, nameOf, useChainNow } from "./Bits";
 import { CircleRing } from "./CircleRing";
 import { TradeModal, type TradeReq } from "./TradeModal";
 import { ShareModal } from "./Share";
@@ -147,6 +147,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                 <div className="col" style={{ gap: 8, minWidth: 0 }}>
                   <div className="row wrap" style={{ gap: 8 }}>
                     <span className="name">{name}</span>
+                    <KindTag s={s} w={m.member} />
                     {rising.has(m.member) && !m.defaulted && <RisingChip why={rising.get(m.member)} />}
                     <span className={`chip ${m.trust >= 0.75 ? "yes" : m.trust >= 0.5 ? "warn" : "no"}`}>trust {Math.round(m.trust * 100)}%</span>
                     {m.outcome !== "open" && <span className={`chip ${m.outcome === "yes" ? "yes" : "no"}`}>settled {m.outcome.toUpperCase()}</span>}

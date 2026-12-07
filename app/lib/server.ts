@@ -170,6 +170,8 @@ async function fetchState(): Promise<ChainState> {
     circles: circles.filter((x) => !x.name.includes("�")).sort((a, b) => b.createdAt - a.createdAt),
     reputations,
     people: (CHAIN as any).people ?? {},
+    kinds: (CHAIN as any).kinds ?? {},
+    agents: (CHAIN as any).agents ?? {},
     chainTime: now,
     fetchedAt: Date.now(),
   };

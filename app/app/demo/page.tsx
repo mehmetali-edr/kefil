@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { explorer, lateAfter } from "@/lib/chain";
 import { refreshChain, useChain } from "@/lib/useChain";
@@ -142,6 +143,14 @@ export default function DemoPage() {
               );
             })}
           </div>
+          {!nextStep && steps.length > 0 && (
+            <div className="result">
+              <b>The same system works for agents.</b> A member is just a wallet: AI agents can join circles, vouch, insure and earn reputation next to humans.{" "}
+              <Link href="/agents" className="gold">
+                Watch the agent circle →
+              </Link>
+            </div>
+          )}
         </div>
         <div>
           {circle && state ? (
