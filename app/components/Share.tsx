@@ -5,7 +5,9 @@ import { dialUrl, vouchActionUrl } from "@/lib/actions";
 export function ShareModal({ circle, member, name, onClose }: { circle: number; member: string; name: string; onClose: () => void }) {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const action = vouchActionUrl(origin, circle, member);
-  const blink = dialUrl(action);
+  // Shared link = our own Blink page (works everywhere; Blink clients map it to the Action via actions.json).
+  const blink = `${origin}/blink?circle=${circle}&member=${member}`;
+  const dial = dialUrl(action);
   const text = `I trust ${name} in our Kefil savings circle. Vouch for ${name} on Solana: ${blink}`;
   const local = /localhost|127\.0\.0\.1/.test(origin);
   return (
@@ -21,6 +23,7 @@ export function ShareModal({ circle, member, name, onClose }: { circle: number; 
           <a className="btn ghost" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Post on X</a>
           <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(blink)}>Copy link</button>
           <Link className="btn ghost" href={`/blink?circle=${circle}&member=${member}`}>Preview Blink</Link>
+          <a className="btn ghost" href={dial} target="_blank" rel="noreferrer">Open in dial.to</a>
         </div>
         <div className="note mono" style={{ wordBreak: "break-all" }}>{action}</div>
         {local && <p className="note warn-box" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>Running on localhost: dial.to and X can only unfurl the Blink once the app is publicly hosted. “Preview Blink” runs the same Action API inside the app.</p>}
