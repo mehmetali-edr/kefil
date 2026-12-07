@@ -10,6 +10,7 @@ const WalletMultiButton = dynamic(async () => (await import("@solana/wallet-adap
 const NAV = [
   { href: "/", label: "How it works" },
   { href: "/circles", label: "Circles" },
+  { href: "/discover", label: "Trusted members" },
   { href: "/demo", label: "Live demo" },
   { href: "/profile", label: "Reputation" },
 ];

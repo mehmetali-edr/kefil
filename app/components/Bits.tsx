@@ -28,8 +28,12 @@ const PALETTE: Record<string, string> = {
   Can: "linear-gradient(135deg,#d8c3ff,#9a7be0)",
   Deniz: "linear-gradient(135deg,#a8e6ff,#4fa3d1)",
   Ece: "linear-gradient(135deg,#b8f0c8,#4fbf87)",
+  Selin: "linear-gradient(135deg,#ffe0f0,#e070a8)",
+  Mert: "linear-gradient(135deg,#e0e8a0,#a8b84a)",
+  Zeynep: "linear-gradient(135deg,#c8f0f0,#40b8b0)",
+  Burak: "linear-gradient(135deg,#d8d0c8,#8a7a6a)",
 };
-export const SOLID: Record<string, string> = { Ali: "#f0a64e", Ayşe: "#e9775a", Can: "#9a7be0", Deniz: "#4fa3d1", Ece: "#4fbf87" };
+export const SOLID: Record<string, string> = { Ali: "#f0a64e", Ayşe: "#e9775a", Can: "#9a7be0", Deniz: "#4fa3d1", Ece: "#4fbf87", Selin: "#e070a8", Mert: "#a8b84a", Zeynep: "#40b8b0", Burak: "#8a7a6a" };
 
 export function nameOf(s: ChainState | null, w: string) {
   return s?.people[w] ?? short(w);

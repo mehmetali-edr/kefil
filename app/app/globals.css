@@ -218,3 +218,12 @@ select.input { appearance: none; }
   .member { grid-template-columns: auto 1fr; }
   .member > :last-child { grid-column: 1 / -1; }
 }
+
+/* ---------- discovery ---------- */
+.chip.rising { color: #08261a; background: linear-gradient(135deg, #8ff0c0, #5fd3a0); border-color: transparent; animation: rise 2.4s ease-in-out infinite; }
+@keyframes rise { 50% { box-shadow: 0 0 16px rgba(95, 211, 160, 0.55); } }
+.rank-n { font-family: var(--serif); font-size: 30px; color: var(--gold); width: 46px; text-align: right; }
+.rec { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 240px; padding: 6px; background: var(--surface-solid); display: grid; }
+.menu button { border: 0; background: transparent; text-align: left; padding: 9px 12px; border-radius: 10px; display: flex; justify-content: space-between; gap: 10px; }
+.menu button:hover { background: var(--surface-2); }

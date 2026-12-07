@@ -6,10 +6,13 @@ import { AgentPanel } from "./AgentPanel";
 import { Avatar, Gauge, Toast, fmtSecs, nameOf, useChainNow } from "./Bits";
 import { CircleRing } from "./CircleRing";
 import { TradeModal, type TradeReq } from "./TradeModal";
+import { ShareModal } from "./Share";
+import { RecommendedPanel, RisingChip, useDiscover } from "./Discover";
 
 export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleView; state: ChainState; compact?: boolean }) {
   const now = useChainNow(s);
   const [trade, setTrade] = useState<TradeReq | null>(null);
+  const [share, setShare] = useState<{ member: string; name: string } | null>(null);
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState("");
   const closeToast = useCallback(() => setToast(null), []);
@@ -37,6 +40,9 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
   });
 
   const version = JSON.stringify([c.state, c.currentRound, c.pot, c.markets.map((m) => [m.yes, m.no, m.paidRounds.length, m.outcome])]);
+
+  const disc = useDiscover(undefined, version);
+  const rising = new Map((disc?.ranking ?? []).filter((r) => r.rising).map((r) => [r.wallet, r.risingWhy]));
 
   async function act(as: string, action: string, member?: string) {
     setBusy(as + action + (member ?? ""));
@@ -138,6 +144,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                 <div className="col" style={{ gap: 8, minWidth: 0 }}>
                   <div className="row wrap" style={{ gap: 8 }}>
                     <span className="name">{name}</span>
+                    {rising.has(m.member) && !m.defaulted && <RisingChip why={rising.get(m.member)} />}
                     <span className={`chip ${m.trust >= 0.75 ? "yes" : m.trust >= 0.5 ? "warn" : "no"}`}>trust {Math.round(m.trust * 100)}%</span>
                     {m.outcome !== "open" && <span className={`chip ${m.outcome === "yes" ? "yes" : "no"}`}>settled {m.outcome.toUpperCase()}</span>}
                     {pos >= 0 && <span className="chip">receives round {pos + 1}</span>}
@@ -150,7 +157,9 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                   </div>
                   <Gauge yes={m.yes} no={m.no} />
                   <div className="note">
-                    Self-stake {m.selfStake} · {positions.filter((p) => p.yes > 0 && p.owner !== m.member).map((p) => `${nameOf(s, p.owner)} vouched ${p.yes}`).join(" · ") || "no vouches yet"}
+                    Self-stake {m.selfStake}
+                    {m.selfStake < c.minStake && <b className="yes"> (needed only {m.selfStake} instead of {c.minStake} thanks to reputation)</b>}
+                    {" · "}{positions.filter((p) => p.yes > 0 && p.owner !== m.member).map((p) => `${nameOf(s, p.owner)} vouched ${p.yes}`).join(" · ") || "no vouches yet"}
                     {positions.some((p) => p.no > 0) && " · "}
                     {positions.filter((p) => p.no > 0).map((p) => `${nameOf(s, p.owner)} insured ${p.no}`).join(" · ")}
                   </div>
@@ -163,6 +172,9 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                       </button>
                       <button className="btn no sm" onClick={() => setTrade({ side: "insure", member: m.member })}>
                         Insure
+                      </button>
+                      <button className="btn ghost sm" onClick={() => setShare({ member: m.member, name })} title="Share a Blink so friends can vouch from X or WhatsApp">
+                        Share Blink
                       </button>
                     </>
                   )}
@@ -181,6 +193,19 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
             );
           })}
         </div>
+        {c.state === "open" && (
+          <>
+            {c.members.length >= 2 && (
+              <div className="card pad row between wrap">
+                <span>{c.members.length}/{c.maxMembers} joined. The admin can lock the payout order by trust score and start the circle.</span>
+                <button className="btn" disabled={!!busy} onClick={() => act("Ali", "start")}>
+                  {busy === "Alistart" ? <span className="spinner" /> : null} Start circle
+                </button>
+              </div>
+            )}
+            {c.members.length < c.maxMembers && <RecommendedPanel circleId={c.id} minStake={c.minStake} version={version} />}
+          </>
+        )}
         {active && paidCount === liveCount && (
           <div className="card pad row between">
             <span>Everyone has paid round {c.currentRound + 1}. Anyone can release the pot.</span>
@@ -192,6 +217,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
       </div>
       <AgentPanel circleId={c.id} version={version} />
       {trade && <TradeModal req={trade} circle={c} state={s} onClose={() => setTrade(null)} onDone={setToast} />}
+      {share && <ShareModal circle={c.id} member={share.member} name={share.name} onClose={() => setShare(null)} />}
       <Toast msg={toast} onClose={closeToast} />
     </div>
   );

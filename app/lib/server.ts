@@ -32,6 +32,9 @@ const KEYS_DIR = path.resolve(process.cwd(), "..", ".keys");
 export const DATA_DIR = process.env.VERCEL ? "/tmp/kefil-data" : path.resolve(process.cwd(), ".data");
 
 export const PEOPLE = ["Ali", "Ayşe", "Can", "Deniz", "Ece"] as const;
+/** Extra seeded wallets with history (discovery page). */
+export const EXTRAS = ["Selin", "Mert", "Zeynep", "Burak"] as const;
+export const ALL_PERSONAS: readonly string[] = [...PEOPLE, ...EXTRAS];
 export type Person = (typeof PEOPLE)[number];
 const keyName = (p: string) => p.toLowerCase().replace("ş", "s");
 
