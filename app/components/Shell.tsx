@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Logo } from "./Bits";
+import { Bell } from "./Bell";
 
 const WalletMultiButton = dynamic(async () => (await import("@solana/wallet-adapter-react-ui")).WalletMultiButton, { ssr: false });
 
@@ -40,6 +41,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="top-actions">
+          <Bell />
           <span className="chip gold" title="Every transaction runs on Solana devnet">Devnet</span>
           <WalletMultiButton />
         </div>
