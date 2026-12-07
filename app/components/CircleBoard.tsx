@@ -13,6 +13,7 @@ import { ShareModal } from "./Share";
 import { TrustChart } from "./TrustChart";
 import { PayoutBurst } from "./Payout";
 import { GunChat } from "./Chat";
+import { RiskHeatmap } from "./RiskHeatmap";
 import { RecommendedPanel, RisingChip, useDiscover } from "./Discover";
 
 export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleView; state: ChainState; compact?: boolean }) {
@@ -144,6 +145,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
           <span className="note">Will this member pay every installment? YES = self-stake + vouches · NO = insurance</span>
         </div>
         <GunCalendar circle={c} state={s} />
+        <RiskHeatmap circle={c} state={s} />
         <div className="members">
           {c.markets.map((m) => {
             const name = nameOf(s, m.member);

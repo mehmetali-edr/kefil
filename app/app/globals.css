@@ -394,3 +394,25 @@ select.input { appearance: none; }
 .chat-pin { padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(243, 192, 107, 0.14), rgba(243, 192, 107, 0.04)); border: 1px solid rgba(243, 192, 107, 0.45); }
 .chat-pin p { margin: 6px 0 2px; font-size: 16px; }
 .gold-chip { background: rgba(243, 192, 107, 0.18); color: #ffd98a; }
+
+/* Risk heatmap */
+.heat { display: flex; flex-direction: column; gap: 12px; }
+.heat-legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.heat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.heat-legend .hc { width: 22px; height: 22px; font-size: 12px; }
+.heat-legend .ramp { display: inline-block; width: 70px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(235, 98, 99, 0.08), rgba(235, 98, 99, 0.9)); }
+.heat-tbl { width: 100%; border-collapse: separate; border-spacing: 4px; }
+.heat-tbl th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; padding: 2px 4px; white-space: nowrap; }
+.heat-tbl th:first-child { text-align: left; }
+.heat-tbl th.now { color: #ffd98a; }
+.heat-tbl td { text-align: center; padding: 0; }
+.heat-tbl td:first-child { text-align: left; white-space: nowrap; padding-right: 8px; }
+.hc { display: inline-grid; place-items: center; width: 100%; min-width: 46px; height: 34px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--text, #f7ece0); background: rgba(255, 255, 255, 0.04); border: 2px solid transparent; transition: transform 0.12s; }
+.hc:hover { transform: scale(1.08); }
+.hc.paid { background: rgba(0, 168, 136, 0.22); color: #5fd3a0; }
+.hc.recovered { background: rgba(79, 191, 175, 0.18); color: #7fd6c2; }
+.hc.missed { background: rgba(235, 98, 99, 0.25); color: #ff7a6b; }
+.hc.out { color: var(--muted); }
+.hc.gotpot { border-color: #f3c06b; }
+.hc.late { outline: 2px dashed rgba(255, 122, 107, 0.7); outline-offset: 1px; }
+.hc.skip { color: var(--muted); background: repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 6px, rgba(255,255,255,0.07) 6px 12px); }
