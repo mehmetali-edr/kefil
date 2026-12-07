@@ -236,3 +236,4 @@ select.input { appearance: none; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl th, .tbl td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl th { color: var(--muted); font-weight: 700; }
+.gold-strip { background: linear-gradient(135deg, rgba(243, 192, 107, 0.16), rgba(168, 100, 42, 0.08)); border-color: rgba(243, 192, 107, 0.35); align-items: center; }

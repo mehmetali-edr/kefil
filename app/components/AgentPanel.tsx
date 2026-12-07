@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { AgentReport } from "@/lib/agents";
 import { Avatar, fmtSecs } from "./Bits";
 
@@ -7,7 +7,6 @@ export function AgentPanel({ circleId, version }: { circleId: number; version: s
   const [rep, setRep] = useState<AgentReport | null>(null);
   const [tab, setTab] = useState<"risk" | "collect">("risk");
   const [loading, setLoading] = useState(false);
-  const last = useRef("");
 
   useEffect(() => {
     // Refresh when the circle state changes (and every 20s for countdowns).
@@ -22,10 +21,7 @@ export function AgentPanel({ circleId, version }: { circleId: number; version: s
         if (!stop) setLoading(false);
       }
     };
-    if (last.current !== version) {
-      last.current = version;
-      load();
-    }
+    load();
     const id = setInterval(load, 20000);
     return () => {
       stop = true;

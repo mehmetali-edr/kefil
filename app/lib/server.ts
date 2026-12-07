@@ -166,7 +166,8 @@ async function fetchState(): Promise<ChainState> {
     lastCircle: a.lastCircle.toBase58(),
   }));
   return {
-    circles: circles.sort((a, b) => b.createdAt - a.createdAt),
+    // hide a circle whose name was garbled by a wrong client encoding
+    circles: circles.filter((x) => !x.name.includes("�")).sort((a, b) => b.createdAt - a.createdAt),
     reputations,
     people: (CHAIN as any).people ?? {},
     chainTime: now,

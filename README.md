@@ -52,6 +52,13 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 - **Risk agent** – per member: trust score, YES vs NO, self-stake vs minimum, reputation (completed / defaults), whether they already received the pot, late payment. Raises an **early warning** when a trust score drops fast (sudden insurance buying) and suggests actions: add collateral, move later in the order, vouch or insure.
 - **Collection agent** – tracks who has paid the current round, drafts friendly reminders before the deadline, switches tone in the grace period, and explains exactly what happens on default.
 
+## More features
+
+- **Trusted members & recommendations** (`/discover`): every wallet is ranked off-chain from its on-chain Reputation account and markets (completed circles, defaults, average trust, vouches received). Circles that are still filling get a "Recommended for this circle" panel with a Risk-agent reason, a **▲ rising** badge for wallets that just completed a circle, and the reduced self-stake they would need ("only 5 tUSDC instead of 20 thanks to reputation"). Demo personas accept an invite with a real `join` transaction.
+- **Vouch Blink** (Solana Actions): `GET/POST /api/actions/vouch?circle=…&member=…` returns Blink metadata and a ready-to-sign vouch transaction (first-time vouchers get a small tUSDC gift co-signed by the server). `/actions.json` is served at the root. Each member card has *Share Blink* (WhatsApp, X, dial.to). On localhost the in-app `/blink` page renders the same Action; dial.to and X unfurl it once the app is publicly hosted.
+- **Live trust chart**: each circle's transactions are read from the chain, the Kefil instructions are decoded and replayed, and every member's YES price is plotted after each event (vouches lift it, insurance lowers it, a default drops it to 0%). Hover for a crosshair readout; a table view is one click away.
+- **Gold-indexed installments** (`app/lib/gold/`, standalone module): open a circle whose installment is fixed in grams of gold. The tUSDC amount is computed from the live CoinGecko PAX Gold price (cached 5 min, falls back to the last good price). The circle page shows grams, the locked tUSDC amount and today's value. *Data by CoinGecko.* Per-round repricing would need one small admin instruction in the program; today the price is locked when the circle opens.
+
 ## Prior art and what is new
 
 - On-chain ROSCAs exist: **WeTrust** (Ethereum, 2017), **Koopaa** and other savings-circle dApps. They put contributions on-chain, but trust stays social and unpriced.

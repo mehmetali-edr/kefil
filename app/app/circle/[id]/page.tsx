@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useChain } from "@/lib/useChain";
 import { CircleBoard } from "@/components/CircleBoard";
+import { GoldStrip } from "@/components/Gold";
 
 export default function CirclePage() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +22,9 @@ export default function CirclePage() {
           <span className={`chip ${c.state === "active" ? "gold" : c.state === "completed" ? "yes" : ""}`}>{c.state}</span>
           <span className="chip">{c.members.length} members · {c.contribution} tUSDC / round</span>
         </div>
+      </div>
+      <div style={{ marginBottom: 18 }}>
+        <GoldStrip circleId={c.id} contribution={c.contribution} members={c.maxMembers} />
       </div>
       <CircleBoard circle={c} state={state} />
     </>
