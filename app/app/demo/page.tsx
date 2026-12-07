@@ -91,7 +91,7 @@ export default function DemoPage() {
       </div>
 
       <div className="demo-layout">
-        <div className="card pad col" style={{ gap: 14, position: "sticky", top: 86 }}>
+        <div className="card pad col demo-steps" style={{ gap: 14 }}>
           <div className="row between">
             <span className="eyebrow">
               Step {Math.min(demo.done.length + 1, steps.length)} of {steps.length}

@@ -95,7 +95,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
           </div>
         </div>
 
-        <div className="card pad" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "minmax(0,1fr) minmax(0,1fr)", gap: 20, alignItems: "center" }}>
+        <div className={`card pad ring-grid ${compact ? "one" : ""}`}>
           <CircleRing members={ring} pot={active ? `${Math.round(c.pot * 100) / 100}` : c.state === "completed" ? "✓" : `${Math.round(c.contribution * c.maxMembers * 100) / 100}`} label={active ? "POT THIS ROUND" : c.state === "completed" ? "COMPLETED" : "POT PER ROUND"} />
           <div className="col" style={{ gap: 14 }}>
             <div className="eyebrow">Payout order</div>
