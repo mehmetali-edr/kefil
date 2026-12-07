@@ -41,7 +41,9 @@ Five friends: Ali, Ayşe, Can, Deniz, Ece. **100 tUSDC** per round, 5 rounds, po
 Order locks as **Ali → Ayşe → Deniz → Ece → Can**.
 
 - Round 1: everyone pays, Ali receives 500.
-- Round 2: Can doesn't pay. After the deadline (60 s) and grace (30 s), `mark_default(Can)` succeeds. Can's market settles **NO**: the pool is 60 (20 YES + 40 NO). **Ece receives 45, Deniz 15.** Ayşe receives a 400 pot.
+- Round 2: Can and Deniz both miss the 60 s deadline. During the 30 s grace period the collection agent offers a catch-up. Deniz pays 100 plus a 5 tUSDC late fee to Ayşe and is marked **↺ recovered**. Can stays silent. After the grace period `mark_default(Can)` succeeds and his market settles **NO**: the pool is 60 (20 YES + 40 NO). **Ece receives 45, Deniz 15.** Ayşe receives a 400 pot.
+
+(On devnet the demo has run many times, so Can already has a default on record. His required self-stake is now doubled to 40, which makes the live pool 80: Ece +60, Deniz +20.)
 - Rounds 3–4: Deniz and Ece receive 400 each. Round 5 (Can's) is skipped: nobody pays into a pot with no one to receive it. Circle completes.
 - Ali, Ayşe, Deniz and Ece settle **YES**, get their stakes and vouches back, and their Reputation shows +1 completed circle. Can's shows +1 default: next time his self-stake is doubled.
 
