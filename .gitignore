@@ -16,3 +16,4 @@ app/.data/
 id.json
 seed-rep.log
 demo-check.log
+*.tsbuildinfo
