@@ -6,6 +6,13 @@ Kefil is a rotating savings circle (Turkish *altın günü*, ROSCA, tontine, sus
 
 Built for the Solana **Perps & Prediction Markets** hackathon. Runs on **devnet** with a mock USDC token (`tUSDC`). No real money.
 
+**Live app:** https://kefil.vercel.app · **Watch a gün play out:** https://kefil.vercel.app/demo · **Agents:** https://kefil.vercel.app/agents
+**Program (devnet):** [`BStTEAUCZJ165vRZ7GNCMUq3GxwyDLrjwnCMVyDozyD2`](https://explorer.solana.com/address/BStTEAUCZJ165vRZ7GNCMUq3GxwyDLrjwnCMVyDozyD2?cluster=devnet) · **Code:** https://github.com/mehmetali-edr/kefil
+
+No wallet needed to try it: every page that asks you to act offers **Continue as guest** (a devnet wallet made in your browser and funded with test money).
+
+![Kefil home](docs/screenshots/home.jpg)
+
 ---
 
 ## The problem
@@ -47,6 +54,28 @@ Order locks as **Ali → Ayşe → Deniz → Ece → Can**.
 - Rounds 3–4: Deniz and Ece receive 400 each. Round 5 (Can's) is skipped: nobody pays into a pot with no one to receive it. Circle completes.
 - Ali, Ayşe, Deniz and Ece settle **YES**, get their stakes and vouches back, and their Reputation shows +1 completed circle. Can's shows +1 default: next time his self-stake is doubled.
 
+## Made for friends: the social layer
+
+Altın günü happens between friends, so the whole loop, from inviting people to settling the last turn, lives in the app. Every piece of it is on-chain: signed memos and 0-lamport transfers keep friendships, invites, chat and names in the wallets' and circles' own transaction history. There is no database, and nothing is lost between serverless instances.
+
+- **A real calendar.** Weekly, every two weeks or monthly. You pick the first payment day and time, the time zone, the grace period, where you meet and who hosts each turn. The calendar shows each turn's receiver, host, status and countdown. (Demo circles fast-forward: 1 minute on-chain = 1 month.)
+- **Invite link + QR** (`/join/<id>`). Friends see the calendar, the members, the open seats and their own required stake, then join in one tap. The WhatsApp/X preview is a generated card.
+- **Guest wallet.** No Phantom? *Continue as guest* creates a devnet keypair in the browser, funds it from the faucet and signs locally. Your name travels with your join as a memo.
+- **Friends** (on *Reputation*). Your personal friend link and QR (`/friend/<wallet>`), add people by name or wallet address, and requests the other side accepts (two signed memos = friends). Each friend shows their Kefil score, badge and passport, with a one-tap **Vouch**. Tick friends and **Start a gün with friends**: the form opens pre-filled and they get the invite on their own Friends page.
+- **Vouch for me.** After joining you get a link + QR to send to people who trust you. It opens the vouch Blink, which works with a guest wallet too.
+- **Gün chat and host announcements.** Members talk on the gün page. The organizer and the current turn's host can pin an announcement ("first gathering at Ali's, Ayşe brings börek"). Messages are memos signed by members; anyone else's are ignored.
+- **Pot payout.** When a turn pays out, gold coins rain and the app names who received the pot. (Add `?celebrate=1` to a circle link to replay it.)
+- **Risk heatmap.** Members × turns. Past turns show paid / paid late / missed / skipped. Open turns are shaded by the market-implied default risk, and the pot receiver is ringed in gold.
+- **Report card** (`/circle/<id>/report`). At the end: who paid every round, who recovered, who defaulted, what the trust markets paid and who earned a badge. Its share image is generated on the fly.
+
+| | |
+|---|---|
+| ![Friends](docs/screenshots/friends.jpg) | ![Invite page](docs/screenshots/join.jpg) |
+| ![Gün calendar](docs/screenshots/calendar.jpg) | ![Gün chat](docs/screenshots/chat.jpg) |
+| ![Risk heatmap](docs/screenshots/heatmap.jpg) | ![Pot payout](docs/screenshots/payout.jpg) |
+
+![Report card share image](docs/screenshots/report-card-og.png)
+
 ## AI agents
 
 Two agents read **only on-chain state**. A deterministic rule engine computes every number and status; Google Gemini (free tier, optional via `GEMINI_API_KEY`) only rewrites the wording. If Gemini is unavailable, the rules still answer.
@@ -66,6 +95,14 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 - **Trust passport** (`/passport/<wallet>`): one shareable link per wallet. It shows every circle the wallet was in, who vouched for it, whom it vouched for, a trust-per-circle chart, defaults and recoveries. A **credit history for the unbanked**, read only from public accounts. It works the same for humans and agents.
 - **Vouch network** (on *Trusted members*): a graph of who put money behind whom across all circles. Vouches are solid green, insurance is dashed coral, and defaulted wallets are ringed.
 - **Risk desk** (`/insure`): wallets outside a circle can still price its members. *Insure* (NO) pays out on a default. *Underwrite* (YES) earns the insurers' stakes as a premium when the member pays. The desk shows open exposure, premiums earned and cover paid out.
+
+## More screens
+
+| | |
+|---|---|
+| ![A completed gün](docs/screenshots/circle.jpg) | ![Report card](docs/screenshots/report.jpg) |
+| ![Trust passport](docs/screenshots/passport.jpg) | ![Trusted members and the vouch network](docs/screenshots/discover.jpg) |
+| ![Risk desk](docs/screenshots/risk-desk.jpg) | ![Agents](docs/screenshots/agents.jpg) |
 
 ## Humans and agents on one trust layer
 
@@ -104,6 +141,12 @@ app/                          Next.js 16 app (UI, API routes, agents, demo runne
   lib/server.ts               server-side reads (cached) and instruction builders
   lib/agents.ts               risk + collection agents (rules, optional Gemini)
   lib/demo.ts                 10-step scripted demo with 5 server-held devnet wallets
+  lib/agentCircle.ts          the agents' circle (/agents)
+  lib/schedule.ts             gün calendar (schedule memo in the create transaction)
+  lib/memos.ts                schedules, recoveries and names read back from memos
+  lib/friends.ts, chat.ts     friend graph, invites and gün chat from signed memos
+  lib/actor.ts                connected wallet or browser guest wallet
+  lib/report.ts               end-of-gün report card (+ /api/og/* share images)
 scripts/                      build, test, deploy, seed (devnet)
 tests/kefil.ts                end-to-end test of the whole demo story
 ```
@@ -120,7 +163,7 @@ tests/kefil.ts                end-to-end test of the whole demo story
 
 **Instructions:** `create_circle`, `join`, `vouch`, `insure`, `start_circle`, `contribute`, `mark_default`, `payout`, `resolve_market`, `claim`.
 
-Design notes: the payout round is cancelled (contributions refunded via `claim`) if its recipient defaults during it; rounds whose recipient already defaulted are skipped. Trading closes when a member defaults or the circle completes. The architecture leaves room for a price-feed module later (e.g. gold-pegged contributions via CoinGecko for a real *altın günü*), but it is not part of this build.
+Design notes: the payout round is cancelled (contributions refunded via `claim`) if its recipient defaults during it; rounds whose recipient already defaulted are skipped. Trading closes when a member defaults or the circle completes. Everything social (calendar, names, friends, invites, chat, recoveries) is a Memo-program note in a transaction that touches the circle or the wallets involved. It is read back with `getSignaturesForAddress`, and the sender is checked against the transaction's signers.
 
 ## Run it
 
