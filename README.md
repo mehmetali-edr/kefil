@@ -41,7 +41,7 @@ Five friends: Ali, Ayşe, Can, Deniz, Ece. **100 tUSDC** per round, 5 rounds, po
 Order locks as **Ali → Ayşe → Deniz → Ece → Can**.
 
 - Round 1: everyone pays, Ali receives 500.
-- Round 2: Can doesn't pay. After the deadline (60 s) and grace (10 s), `mark_default(Can)` succeeds. Can's market settles **NO**: the pool is 60 (20 YES + 40 NO). **Ece receives 45, Deniz 15.** Ayşe receives a 400 pot.
+- Round 2: Can doesn't pay. After the deadline (60 s) and grace (30 s), `mark_default(Can)` succeeds. Can's market settles **NO**: the pool is 60 (20 YES + 40 NO). **Ece receives 45, Deniz 15.** Ayşe receives a 400 pot.
 - Rounds 3–4: Deniz and Ece receive 400 each. Round 5 (Can's) is skipped: nobody pays into a pot with no one to receive it. Circle completes.
 - Ali, Ayşe, Deniz and Ece settle **YES**, get their stakes and vouches back, and their Reputation shows +1 completed circle. Can's shows +1 default: next time his self-stake is doubled.
 
@@ -58,6 +58,26 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 - **Vouch Blink** (Solana Actions): `GET/POST /api/actions/vouch?circle=…&member=…` returns Blink metadata and a ready-to-sign vouch transaction (first-time vouchers get a small tUSDC gift co-signed by the server). `/actions.json` is served at the root. Each member card has *Share Blink* (WhatsApp, X, dial.to). On localhost the in-app `/blink` page renders the same Action; dial.to and X unfurl it once the app is publicly hosted.
 - **Live trust chart**: each circle's transactions are read from the chain, the Kefil instructions are decoded and replayed, and every member's YES price is plotted after each event (vouches lift it, insurance lowers it, a default drops it to 0%). Hover for a crosshair readout; a table view is one click away.
 - **Gold-indexed installments** (`app/lib/gold/`, standalone module): open a circle whose installment is fixed in grams of gold. The tUSDC amount is computed from the live CoinGecko PAX Gold price (cached 5 min, falls back to the last good price). The circle page shows grams, the locked tUSDC amount and today's value. *Data by CoinGecko.* Per-round repricing would need one small admin instruction in the program; today the price is locked when the circle opens.
+
+- **Recovery plan**: miss the deadline and the collection agent offers a catch-up. You pay the installment plus a 5% late fee to that round's recipient, in one transaction, during the grace period. Your market stays on track to settle YES and your record shows **↺ recovered** instead of a default. The demo shows it: Deniz forgets round 2 and catches up, Can does not. A catch-up after the grace period would need one more program instruction.
+- **Notifications**: the collection agent watches every circle and writes reminders, catch-up offers, payouts and defaults into the in-app feed (🔔). If `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, the same messages also go to a Telegram group.
+- **Trust passport** (`/passport/<wallet>`): one shareable link per wallet. It shows every circle the wallet was in, who vouched for it, whom it vouched for, a trust-per-circle chart, defaults and recoveries. A **credit history for the unbanked**, read only from public accounts. It works the same for humans and agents.
+- **Vouch network** (on *Trusted members*): a graph of who put money behind whom across all circles. Vouches are solid green, insurance is dashed coral, and defaulted wallets are ringed.
+- **Risk desk** (`/insure`): wallets outside a circle can still price its members. *Insure* (NO) pays out on a default. *Underwrite* (YES) earns the insurers' stakes as a premium when the member pays. The desk shows open exposure, premiums earned and cover paid out.
+
+## Humans and agents on one trust layer
+
+On Kefil a member is just a wallet, and the program doesn't know or care who holds the key. The `/agents` showcase runs a real circle on devnet with four AI agents (ComputeBot, ScraperBot, TraderBot, FlakyBot) and one human, Ali, who delegated his installments to an auto-pay agent with a spending cap.
+
+- Each agent sizes its stake from its own treasury. It reads the other agents' on-chain balances ("runway") and decides whether to vouch or insure.
+- Ayşe, a human, vouches for an agent.
+- When FlakyBot's income dries up, TraderBot sees it on-chain, raises its hedge, and after the grace period calls `mark_default` itself.
+
+Honest agents earn the same soulbound reputation as people. **A shared trust layer for humans and agents.**
+
+## Roadmap: Gurbetçi mode
+
+Millions of Turkish families have someone working abroad (*gurbetçi*). Today, joining the family's gold day from Germany means bank transfers, fees and delays. With Kefil the expat joins the family circle in Türkiye with USDC from anywhere. The installment arrives in seconds for a fraction of a cent, the trust market works across borders, and the gold-indexed mode keeps the circle in grams. It needs no new mechanism, only real USDC on mainnet and a local off-ramp.
 
 ## Prior art and what is new
 
@@ -120,7 +140,7 @@ echo "GEMINI_API_KEY=..." >> .env.local   # optional
 npm install && npx next dev -p 3400
 ```
 
-Open `http://localhost:3400/demo` and press **Play**. Connect Phantom (devnet) to vouch or insure with your own wallet; the Reputation page has a tUSDC faucet.
+Live: **https://kefil.vercel.app** (devnet). Locally open `http://localhost:3400/demo` and press **Play**. Connect Phantom (devnet) to vouch or insure with your own wallet; the Reputation page has a tUSDC faucet.
 
 ## Disclaimer
 

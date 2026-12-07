@@ -14,6 +14,7 @@ const NAV = [
   { href: "/discover", label: "Trusted members" },
   { href: "/demo", label: "Live demo" },
   { href: "/profile", label: "Reputation" },
+  { href: "/insure", label: "Risk desk" },
   { href: "/agents", label: "Agents" },
 ];
 

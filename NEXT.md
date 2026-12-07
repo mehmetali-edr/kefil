@@ -16,7 +16,7 @@
 
 ## Deploy state
 - GitHub: https://github.com/mehmetali-edr/kefil (public, main, pushed 2026-12-07 with Mali's approval).
-- Vercel: NOT deployed yet (Vercel was not signed in on this PC). To deploy: vercel.com/new → import mehmetali-edr/kefil → Root Directory `app` → env vars:
+- Vercel: LIVE at https://kefil.vercel.app (CLI deploy: `npx vercel deploy --prod` from the repo root; project root dir = app; env vars set via API). No GitHub integration, so pushes do not auto-deploy.
   - `KEFIL_KEYS` = the value in `.keys/vercel-env.txt` (demo keys, local only, never commit)
   - `NEXT_PUBLIC_KEFIL_RPC` = the value from `app/.env.local` (or https://api.devnet.solana.com)
   - `GEMINI_API_KEY` optional, can be added later
