@@ -1,0 +1,120 @@
+# Kefil — savings circles with a trust market on every member
+
+> *Kefil* is Turkish for **guarantor**: the friend who signs for you.
+
+Kefil is a rotating savings circle (Turkish *altın günü*, ROSCA, tontine, susu, chit fund, tanda) on Solana where **every member has a binary prediction market**: *"Will this member pay every installment?"* Friends vouch for each other with money, members who receive the pot late insure themselves, and the program's own clock decides who paid. No oracle, no bank.
+
+Built for the Solana **Perps & Prediction Markets** hackathon. Runs on **devnet** with a mock USDC token (`tUSDC`). No real money.
+
+---
+
+## The problem
+
+Over a billion people save in rotating circles. A group of friends pays a fixed amount every week or month; each round one of them takes the whole pot. It works because people trust each other, and it breaks in one predictable way: **someone takes an early pot and stops paying**. The people at the end of the line carry all the risk, and the only enforcement is social pressure.
+
+Existing on-chain circles move the money onto a blockchain but keep the same trust problem. Trust is still invisible, unpriced and unhedgeable.
+
+## The idea
+
+Make trust a market.
+
+1. **Join with skin in the game.** Every member puts a *self-stake* on themselves. It opens the YES side of their own market.
+2. **Friends vouch, late receivers insure.** Vouching = buying YES on a member. Insurance = buying NO. Each member's **trust score = YES pool ÷ (YES + NO)**, live and public.
+3. **Trust sets the payout order.** When the circle starts, the order is locked: highest trust receives first, lowest receives last. A weak score means you wait longest, so nobody untrusted can run off with an early pot.
+4. **The clock settles it, no oracle.** If a member hasn't paid a round after *deadline + grace period*, **anyone** can call `mark_default`; the program checks the cluster clock. The member's market settles **NO** and insurers split the whole pool (self-stake + vouches). If the circle completes, every remaining market settles **YES** and backers split the pool.
+5. **Reputation travels.** Every wallet has a soulbound Reputation account. Completing a circle halves your next required self-stake (down to a quarter); a default doubles it.
+
+Parimutuel pools: the winning side splits the total pool pro rata. If nobody took the winning side, everyone is refunded.
+
+## Worked example (this is the demo)
+
+Five friends: Ali, Ayşe, Can, Deniz, Ece. **100 tUSDC** per round, 5 rounds, pot = **500 tUSDC**.
+
+| Member | Self-stake | Vouched by | Insured against by | Trust |
+|---|---|---|---|---|
+| Ali | 40 | Ayşe 30 | | 100% |
+| Ayşe | 30 | Ali 20 | | 100% |
+| Can | 20 | | Ece 30, Deniz 10 | **33%** |
+| Deniz | 25 | Ece 15 | | 100% |
+| Ece | 20 | Deniz 10 | | 100% |
+
+Order locks as **Ali → Ayşe → Deniz → Ece → Can**.
+
+- Round 1: everyone pays, Ali receives 500.
+- Round 2: Can doesn't pay. After the deadline (60 s) and grace (10 s), `mark_default(Can)` succeeds. Can's market settles **NO**: the pool is 60 (20 YES + 40 NO). **Ece receives 45, Deniz 15.** Ayşe receives a 400 pot.
+- Rounds 3–4: Deniz and Ece receive 400 each. Round 5 (Can's) is skipped: nobody pays into a pot with no one to receive it. Circle completes.
+- Ali, Ayşe, Deniz and Ece settle **YES**, get their stakes and vouches back, and their Reputation shows +1 completed circle. Can's shows +1 default: next time his self-stake is doubled.
+
+## AI agents
+
+Two agents read **only on-chain state**. A deterministic rule engine computes every number and status; Google Gemini (free tier, optional via `GEMINI_API_KEY`) only rewrites the wording. If Gemini is unavailable, the rules still answer.
+
+- **Risk agent** – per member: trust score, YES vs NO, self-stake vs minimum, reputation (completed / defaults), whether they already received the pot, late payment. Raises an **early warning** when a trust score drops fast (sudden insurance buying) and suggests actions: add collateral, move later in the order, vouch or insure.
+- **Collection agent** – tracks who has paid the current round, drafts friendly reminders before the deadline, switches tone in the grace period, and explains exactly what happens on default.
+
+## Prior art and what is new
+
+- On-chain ROSCAs exist: **WeTrust** (Ethereum, 2017), **Koopaa** and other savings-circle dApps. They put contributions on-chain, but trust stays social and unpriced.
+- Prediction markets exist (Polymarket, Drift BET, Hedgehog…), but they need oracles and are about public events.
+
+**Kefil's novelty:** a **per-member trust market inside the circle** whose result is settled **without an oracle** (the program checks the clock against each member's own payment record), and whose prices **drive the payout order**. Insurance for late receivers and a portable, soulbound reputation that changes your collateral fall out of the same mechanism.
+
+## Why Solana
+
+- Weekly 100-dollar contributions only make sense when a transaction costs a fraction of a cent.
+- One market account per member is cheap.
+- The cluster clock (`Clock::unix_timestamp`) is the oracle for deadlines.
+- A soulbound PDA per wallet is composable reputation any app can read.
+
+## Architecture
+
+```
+programs/kefil/src/lib.rs     Anchor program (one file)
+app/                          Next.js 16 app (UI, API routes, agents, demo runner)
+  lib/chain.ts                PDAs, types, shared helpers
+  lib/server.ts               server-side reads (cached) and instruction builders
+  lib/agents.ts               risk + collection agents (rules, optional Gemini)
+  lib/demo.ts                 10-step scripted demo with 5 server-held devnet wallets
+scripts/                      build, test, deploy, seed (devnet)
+tests/kefil.ts                end-to-end test of the whole demo story
+```
+
+**Accounts**
+
+| Account | Seeds | Holds |
+|---|---|---|
+| `Circle` | `["circle", id]` | contribution, round length, grace, min stake, members, locked order, current round, pot |
+| vault (token) | `["vault", circle]` | contributions and both sides of every market |
+| `Market` | `["market", circle, member]` | self-stake, YES/NO pools, paid-rounds bitmask, defaulted, outcome |
+| `Position` | `["position", market, owner]` | one trader's YES/NO on one member |
+| `Reputation` | `["reputation", wallet]` | circles joined/completed, defaults, total contributed (soulbound) |
+
+**Instructions:** `create_circle`, `join`, `vouch`, `insure`, `start_circle`, `contribute`, `mark_default`, `payout`, `resolve_market`, `claim`.
+
+Design notes: the payout round is cancelled (contributions refunded via `claim`) if its recipient defaults during it; rounds whose recipient already defaulted are skipped. Trading closes when a member defaults or the circle completes. The architecture leaves room for a price-feed module later (e.g. gold-pegged contributions via CoinGecko for a real *altın günü*), but it is not part of this build.
+
+## Run it
+
+Requirements: Rust 1.89, Solana CLI, Anchor 1.2.2 (in WSL on Windows), Node 22+.
+
+```bash
+# program
+bash scripts/build.sh                 # anchor build (creates the program keypair on first run)
+bash scripts/test.sh                  # full demo story on a local validator
+bash scripts/deploy.sh                # deploy to devnet
+
+# seed devnet: tUSDC mint, 5 demo wallets, a showcase circle
+node scripts/seed-devnet.mjs          # writes app/lib/chain-config.json
+
+# app
+cd app
+cp ../target/idl/kefil.json lib/idl/kefil.json
+echo "GEMINI_API_KEY=..." >> .env.local   # optional
+npm install && npx next dev -p 3400
+```
+
+Open `http://localhost:3400/demo` and press **Play**. Connect Phantom (devnet) to vouch or insure with your own wallet; the Reputation page has a tUSDC faucet.
+
+## Disclaimer
+
+Hackathon prototype on devnet. Not audited. Not financial advice.

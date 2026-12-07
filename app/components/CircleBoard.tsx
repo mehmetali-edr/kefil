@@ -1,0 +1,198 @@
+"use client";
+import { useCallback, useState } from "react";
+import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
+import { refreshChain } from "@/lib/useChain";
+import { AgentPanel } from "./AgentPanel";
+import { Avatar, Gauge, Toast, fmtSecs, nameOf, useChainNow } from "./Bits";
+import { CircleRing } from "./CircleRing";
+import { TradeModal, type TradeReq } from "./TradeModal";
+
+export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleView; state: ChainState; compact?: boolean }) {
+  const now = useChainNow(s);
+  const [trade, setTrade] = useState<TradeReq | null>(null);
+  const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
+  const [busy, setBusy] = useState("");
+  const closeToast = useCallback(() => setToast(null), []);
+  const n = c.members.length;
+  const recip = c.state === "active" ? recipientOf(c, c.currentRound) : null;
+  const orderPos = (w: string) => c.order.indexOf(c.members.indexOf(w));
+  const due = deadline(c);
+  const late = lateAfter(c);
+  const active = c.state === "active";
+  const paidCount = c.markets.filter((m) => m.paidRounds.includes(c.currentRound)).length;
+  const liveCount = c.markets.filter((m) => !m.defaulted).length;
+
+  const ring = c.markets.map((m) => {
+    const name = nameOf(s, m.member);
+    const pos = orderPos(m.member);
+    return {
+      name,
+      trust: m.trust,
+      paid: active && m.paidRounds.includes(c.currentRound),
+      defaulted: m.defaulted,
+      turn: m.member === recip,
+      order: c.order.length ? pos : undefined,
+      received: c.order.length ? pos < c.currentRound || c.state === "completed" : false,
+    };
+  });
+
+  const version = JSON.stringify([c.state, c.currentRound, c.pot, c.markets.map((m) => [m.yes, m.no, m.paidRounds.length, m.outcome])]);
+
+  async function act(as: string, action: string, member?: string) {
+    setBusy(as + action + (member ?? ""));
+    try {
+      const r = await fetch("/api/act", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ as, action, circle: c.id, member }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      await refreshChain();
+      setToast({ text: "Done on devnet.", sig: j.sig });
+    } catch (e) {
+      setToast({ text: (e as Error).message, err: true });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  let clock: { label: string; secs: number; tone: string } | null = null;
+  if (active) {
+    if (now <= due) clock = { label: `Round ${c.currentRound + 1} deadline`, secs: due - now, tone: "gold" };
+    else if (now <= late) clock = { label: "Grace period", secs: late - now, tone: "warn" };
+    else clock = { label: "Past grace: defaults can be marked", secs: 0, tone: "no" };
+  }
+
+  return (
+    <div className="circle-layout" style={compact ? { gridTemplateColumns: "1fr" } : undefined}>
+      <div className="grid" style={{ gap: 18 }}>
+        <div className="stats">
+          <div className="card stat">
+            <span>Contribution</span>
+            <b>{c.contribution}</b>
+            <span>tUSDC per round</span>
+          </div>
+          <div className="card stat">
+            <span>Round</span>
+            <b>{c.state === "open" ? "—" : c.state === "completed" ? "Done" : `${c.currentRound + 1}/${n}`}</b>
+            <span>{c.state === "active" ? `${paidCount}/${liveCount} paid` : c.state}</span>
+          </div>
+          <div className="card stat">
+            <span>Trust market pool</span>
+            <b>{c.poolTotal.toLocaleString("en-US")}</b>
+            <span>tUSDC across {n} markets</span>
+          </div>
+          <div className="card stat">
+            <span>{clock?.label ?? (c.state === "open" ? "Waiting to start" : "Status")}</span>
+            <b className={clock?.tone} style={{ fontFamily: "var(--font-mono)" }}>
+              {clock ? (clock.secs ? fmtSecs(clock.secs) : "LATE") : c.state === "completed" ? "Completed" : `${n}/${c.maxMembers}`}
+            </b>
+            <span>{c.state === "open" ? "members joined" : `round length ${fmtSecs(c.roundSecs)}`}</span>
+          </div>
+        </div>
+
+        <div className="card pad" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "minmax(0,1fr) minmax(0,1fr)", gap: 20, alignItems: "center" }}>
+          <CircleRing members={ring} pot={active ? `${c.pot}` : c.state === "completed" ? "✓" : `${c.contribution * c.maxMembers}`} label={active ? "POT THIS ROUND" : c.state === "completed" ? "COMPLETED" : "POT PER ROUND"} />
+          <div className="col" style={{ gap: 14 }}>
+            <div className="eyebrow">Payout order</div>
+            {c.order.length === 0 ? (
+              <p className="note">The order is locked when the circle starts: the highest trust score receives first, the lowest receives last. That is why a weak score costs you: you wait longest.</p>
+            ) : (
+              <div className="timeline" style={{ flexDirection: "column" }}>
+                {c.order.map((mi, r) => {
+                  const w = c.members[mi];
+                  const m = c.markets[mi];
+                  const skipped = m?.defaulted && (r >= c.currentRound || c.state === "completed");
+                  const done = c.state === "completed" ? !m?.defaulted : r < c.currentRound;
+                  const now_ = active && r === c.currentRound;
+                  return (
+                    <div key={r} className={`tl ${now_ ? "now" : ""} ${done && !skipped ? "done" : ""} ${skipped ? "skip" : ""}`} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <b style={{ width: 62 }}>Round {r + 1}</b>
+                      <Avatar name={nameOf(s, w)} size="sm" out={m?.defaulted} />
+                      <span style={{ fontWeight: 700 }}>{nameOf(s, w)}</span>
+                      <span className="note" style={{ marginLeft: "auto" }}>
+                        {skipped ? "skipped (defaulted)" : done ? "paid out ✓" : now_ ? "receiving now" : "waiting"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <a className="note" href={explorer("address", c.pda)} target="_blank" rel="noreferrer">
+              Circle account on explorer ↗
+            </a>
+          </div>
+        </div>
+
+        <div className="section-title" style={{ margin: "10px 0 0" }}>
+          <h2>Members &amp; trust markets</h2>
+          <span className="note">Will this member pay every installment? YES = self-stake + vouches · NO = insurance</span>
+        </div>
+        <div className="members">
+          {c.markets.map((m) => {
+            const name = nameOf(s, m.member);
+            const paid = m.paidRounds.includes(c.currentRound);
+            const pos = orderPos(m.member);
+            const positions = c.positions.filter((p) => p.market === m.pda);
+            const canMark = active && !m.defaulted && !paid && now > late;
+            return (
+              <div key={m.pda} className={`card member ${m.defaulted ? "def" : ""} ${m.member === recip ? "turn" : ""}`}>
+                <Avatar name={name} size="lg" out={m.defaulted} />
+                <div className="col" style={{ gap: 8, minWidth: 0 }}>
+                  <div className="row wrap" style={{ gap: 8 }}>
+                    <span className="name">{name}</span>
+                    <span className={`chip ${m.trust >= 0.75 ? "yes" : m.trust >= 0.5 ? "warn" : "no"}`}>trust {Math.round(m.trust * 100)}%</span>
+                    {m.outcome !== "open" && <span className={`chip ${m.outcome === "yes" ? "yes" : "no"}`}>settled {m.outcome.toUpperCase()}</span>}
+                    {pos >= 0 && <span className="chip">receives round {pos + 1}</span>}
+                    {active && !m.defaulted && <span className={`chip ${paid ? "yes" : now > due ? "no" : ""}`}>{paid ? "paid this round" : now > due ? "late" : "not paid yet"}</span>}
+                    <span className="dots" title="Rounds paid">
+                      {Array.from({ length: n }).map((_, r) => (
+                        <i key={r} className={m.paidRounds.includes(r) ? "p" : m.defaulted && r === Array.from({ length: n }, (_, k) => k).find((k) => !m.paidRounds.includes(k)) ? "m" : ""} />
+                      ))}
+                    </span>
+                  </div>
+                  <Gauge yes={m.yes} no={m.no} />
+                  <div className="note">
+                    Self-stake {m.selfStake} · {positions.filter((p) => p.yes > 0 && p.owner !== m.member).map((p) => `${nameOf(s, p.owner)} vouched ${p.yes}`).join(" · ") || "no vouches yet"}
+                    {positions.some((p) => p.no > 0) && " · "}
+                    {positions.filter((p) => p.no > 0).map((p) => `${nameOf(s, p.owner)} insured ${p.no}`).join(" · ")}
+                  </div>
+                </div>
+                <div className="col" style={{ gap: 6, alignItems: "stretch" }}>
+                  {m.outcome === "open" && !m.defaulted && c.state !== "completed" && (
+                    <>
+                      <button className="btn yes sm" onClick={() => setTrade({ side: "vouch", member: m.member })}>
+                        Vouch
+                      </button>
+                      <button className="btn no sm" onClick={() => setTrade({ side: "insure", member: m.member })}>
+                        Insure
+                      </button>
+                    </>
+                  )}
+                  {active && !paid && !m.defaulted && now <= late && s.people[m.member] && (
+                    <button className="btn ghost sm" disabled={!!busy} onClick={() => act(name, "contribute")}>
+                      {busy === name + "contribute" ? <span className="spinner" /> : null} Pay as {name}
+                    </button>
+                  )}
+                  {canMark && (
+                    <button className="btn no sm" disabled={!!busy} onClick={() => act("Ali" === name ? "Ayşe" : "Ali", "markDefault", m.member)}>
+                      Mark default
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {active && paidCount === liveCount && (
+          <div className="card pad row between">
+            <span>Everyone has paid round {c.currentRound + 1}. Anyone can release the pot.</span>
+            <button className="btn" disabled={!!busy} onClick={() => act("Ali", "payout")}>
+              Pay {c.pot} tUSDC to {nameOf(s, recip ?? "")}
+            </button>
+          </div>
+        )}
+      </div>
+      <AgentPanel circleId={c.id} version={version} />
+      {trade && <TradeModal req={trade} circle={c} state={s} onClose={() => setTrade(null)} onDone={setToast} />}
+      <Toast msg={toast} onClose={closeToast} />
+    </div>
+  );
+}

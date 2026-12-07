@@ -1,0 +1,15 @@
+{
+  "cluster": "devnet",
+  "rpc": "https://api.devnet.solana.com",
+  "programId": "BStTEAUCZJ165vRZ7GNCMUq3GxwyDLrjwnCMVyDozyD2",
+  "mint": "93h8zfmPkSik5aP5ZPAv67TjXrt2Y6vkPFGHEoNFt59",
+  "token": "tUSDC",
+  "admin": "79EQezEMt97EfMjMbfguBhWCiNUdbZYWoSWuerk592ps",
+  "people": {
+    "9MJvwfWCr7yh338qGsCFCAawYsqGPrhFveBXs2uhc1AV": "Ali",
+    "5yEogy1FYn9hdxKAJoaN5ia99VbEktuxZubcYnPnK2Vk": "Ayşe",
+    "36D65wPfggqAot3yWTGj2JHi4V5ppRvANfBAa8vbzeLV": "Can",
+    "23dDLgkQzYkLWEtTYx7Y2fzgsbtTCgTfGjkz8s543QUy": "Deniz",
+    "7Ni6GzQXXgfiJhknKho188PsFYey9JPJDqgqx7CdaPRV": "Ece"
+  }
+}
