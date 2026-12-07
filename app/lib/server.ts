@@ -28,6 +28,8 @@ import {
   type ReputationView,
 } from "./chain";
 
+import { circleMemos } from "./memos";
+
 const KEYS_DIR = path.resolve(process.cwd(), "..", ".keys");
 export const DATA_DIR = process.env.VERCEL ? "/tmp/kefil-data" : path.resolve(process.cwd(), ".data");
 
@@ -172,6 +174,10 @@ async function fetchState(): Promise<ChainState> {
     totalContributed: fromUnits(a.totalContributed),
     lastCircle: a.lastCircle.toBase58(),
   }));
+  const visible = circles.filter((x) => !x.name.includes("�"));
+  const memos = await circleMemos(conn, visible);
+  const local: { sig: string }[] = readJson(path.join(DATA_DIR, "recoveries.json"), []);
+  const recoveries = [...memos.recoveries, ...local.filter((l) => !memos.recoveries.some((m) => m.sig === l.sig))];
   return {
     // hide a circle whose name was garbled by a wrong client encoding
     circles: circles.filter((x) => !x.name.includes("�")).sort((a, b) => b.createdAt - a.createdAt),
@@ -179,7 +185,9 @@ async function fetchState(): Promise<ChainState> {
     people: (CHAIN as any).people ?? {},
     kinds: (CHAIN as any).kinds ?? {},
     agents: (CHAIN as any).agents ?? {},
-    recoveries: readJson(path.join(DATA_DIR, "recoveries.json"), []),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recoveries: recoveries as any,
+    schedules: memos.schedules,
     chainTime: now,
     fetchedAt: Date.now(),
   };

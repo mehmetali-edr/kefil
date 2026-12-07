@@ -12,6 +12,8 @@ import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruct
 import { BN } from "@anchor-lang/core";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { recover } from "./recovery";
+import { scheduleMemo } from "./memos";
+import { demoSchedule } from "./schedule";
 import { DATA_DIR, PEOPLE, adminKey, ata, conn, getCircle, getState, ix, personKey, programAs, sendIxs, sendTx } from "./server";
 import { MINT, lateAfter, recipientOf, requiredStake, toUnits, type CircleView } from "./chain";
 
@@ -20,7 +22,7 @@ export type DemoLog = { step: string; text: string; sigs: string[]; at: number }
 export type Demo = { circleId?: number; done: string[]; log: DemoLog[]; busy?: boolean };
 
 export const STEPS = [
-  { id: "create", title: "Open the circle", text: "100 tUSDC a round, 5 members, 60-second rounds, 30s grace, 20 tUSDC minimum self-stake." },
+  { id: "create", title: "Open the circle", text: "A monthly gün: 100 tUSDC on the 15th at 20:00, 15-day grace, 20 tUSDC minimum self-stake. Fast-forward: 1 minute on-chain = 1 month." },
   { id: "join", title: "Members join with self-stake", text: "Each member's stake opens the YES side of their own trust market." },
   { id: "market", title: "Friends vouch, late receivers insure", text: "Ayşe vouches for Ali, Ece and Deniz back each other, and both insure against Can." },
   { id: "start", title: "Lock the payout order by trust", text: "Highest trust receives first. Can has the lowest score, so he receives last." },
@@ -101,7 +103,8 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
       .methods.createCircle(new BN(id), toUnits(100), 5, new BN(60), new BN(30), toUnits(20), name)
       .accounts({ admin: admin.publicKey, mint: MINT, tokenProgram: TOKEN_PROGRAM_ID })
       .instruction();
-    sigs.push(await sendIxs([create], [admin]));
+    // Calendar: monthly gün, 15th at 20:00, 15-day grace. Fast-forward: 60 s on-chain = 1 month.
+    sigs.push(await sendIxs([create, scheduleMemo(demoSchedule("monthly", 60, 15, "At the receiver's home, tea and börek"))], [admin]));
     d.circleId = id;
     return { text: `${name} is open on devnet.`, sigs };
   }

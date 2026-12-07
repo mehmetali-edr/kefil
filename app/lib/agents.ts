@@ -10,6 +10,7 @@ import { z } from "zod";
 import { geminiJson } from "./gemini";
 import { DATA_DIR } from "./server";
 import { lateAfter, deadline, money, recipientOf, requiredStake, short, type ChainState, type CircleView, type MarketView } from "./chain";
+import { dueText } from "./schedule";
 
 export type RiskItem = {
   member: string;
@@ -159,7 +160,7 @@ export function ruleReport(s: ChainState, c: CircleView): AgentReport {
         message = m.member === recip ? `${name} paid and receives this round's pot once everyone has paid.` : `${name} paid round ${c.currentRound + 1}. Thank you!`;
       } else if (now <= due) {
         status = "due";
-        message = `Hi ${name}, a friendly reminder: your ${money(c.contribution)} for round ${c.currentRound + 1} is due in ${fmt(left)}. ${recip ? nameOf(s, recip) + " receives the pot this round." : ""}`.trim();
+        message = `Hi ${name}, a friendly reminder: your ${money(c.contribution)} for round ${c.currentRound + 1} is due in ${fmt(left)}${dueText(c, s.schedules?.[c.id])}. ${recip ? nameOf(s, recip) + " receives the pot this round." : ""}`.trim();
       } else if (now <= late) {
         status = "grace";
         message = `${name}, the deadline passed. You are in the ${fmt(c.graceSecs)} grace period: ${fmt(late - now)} left to pay ${money(c.contribution)} before anyone can mark a default. Catch-up plan: pay now plus a ${money(Math.round(c.contribution * 5) / 100)} late fee to this round's recipient, and your record shows "recovered" instead of a default.`;

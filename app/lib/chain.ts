@@ -114,6 +114,8 @@ export type ChainState = {
   agents: Record<string, { name: string; role: string; key: string; treasury: number }>;
   /** Catch-up payments made in the grace period (recovery plan, off-chain record) */
   recoveries: { circle: number; member: string; round: number; penalty: number; sig: string; at: number }[];
+  /** Gün calendars, from the memo in each circle's creation transaction */
+  schedules: Record<number, import("./schedule").Schedule>;
   /** Unix seconds from the cluster clock (deadlines use it). */
   chainTime: number;
   fetchedAt: number;

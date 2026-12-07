@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useChain } from "@/lib/useChain";
 import { Avatar, nameOf } from "@/components/Bits";
-import { GoldCreator } from "@/components/Gold";
+import { NewGun } from "@/components/Schedule";
 
 export default function Circles() {
   const { state, error } = useChain();
@@ -16,7 +16,7 @@ export default function Circles() {
         </div>
         <Link className="btn" href="/demo">Run the live demo</Link>
       </div>
-      <GoldCreator />
+      <NewGun />
       <div className="circles">
         {state.circles.map((c) => {
           const avgTrust = c.markets.length ? c.markets.reduce((s, m) => s + m.trust, 0) / c.markets.length : 0;

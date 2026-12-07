@@ -11,6 +11,8 @@ import { BN } from "@anchor-lang/core";
 import { getAccount, TOKEN_PROGRAM_ID, createMintToInstruction } from "@solana/spl-token";
 import { Keypair, type TransactionInstruction } from "@solana/web3.js";
 import { MINT, lateAfter, recipientOf, requiredStake, toUnits, type ChainState, type CircleView } from "./chain";
+import { scheduleMemo } from "./memos";
+import { demoSchedule } from "./schedule";
 import { DATA_DIR, adminKey, ata, conn, getCircle, getState, ix, loadKey, personKey, programAs, sendIxs } from "./server";
 
 const FILE = path.join(DATA_DIR, "agent-circle.json");
@@ -111,7 +113,8 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       .methods.createCircle(new BN(cid), toUnits(CONTRIB), 5, new BN(60), new BN(10), toUnits(20), `Agent Credit Circle · ${new Date().toISOString().slice(11, 16)}`)
       .accounts({ admin: admin.publicKey, mint: MINT, tokenProgram: TOKEN_PROGRAM_ID })
       .instruction();
-    const sig = await sendIxs([create], [admin]);
+    // Weekly agent circle, fast-forwarded: 60 s on-chain = 1 week.
+    const sig = await sendIxs([create, scheduleMemo(demoSchedule("weekly", 60, 1))], [admin]);
     r.circleId = cid;
     for (const a of agents) say(a.name, "agent", "treasury", `${a.role}. Treasury ${(await balance(a.kp)).toFixed(0)} tUSDC.`);
     say("Kefil", "agent", "open circle", `Agent Credit Circle opened: ${CONTRIB} tUSDC a round, 5 seats, 60 s rounds. Pooled lump sums let each agent prepay compute and API credits in bulk.`, sig);

@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { lateAfter, deadline, recipientOf, type ChainState } from "./chain";
 import { DATA_DIR } from "./server";
+import { dueText } from "./schedule";
 
 export type Note = { id: string; circle: number; circleName: string; kind: "reminder" | "grace" | "default" | "payout" | "recovered" | "completed"; text: string; at: number };
 type Snap = { seeded: boolean; seen: string[]; rounds: Record<string, number>; notes: Note[] };
@@ -22,10 +23,15 @@ function read(): Snap {
   }
 }
 function write(s: Snap) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
   s.seen = s.seen.slice(-3000);
   s.notes = s.notes.slice(-150);
-  fs.writeFileSync(FILE, JSON.stringify(s));
+  const body = JSON.stringify(s);
+  // Only touch the file when something changed (a write on every poll makes the dev server reload).
+  try {
+    if (fs.readFileSync(FILE, "utf8") === body) return;
+  } catch {}
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(FILE, body);
 }
 
 export const telegramOn = () => !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
@@ -92,12 +98,12 @@ async function doScan(s: ChainState): Promise<Note[]> {
       const who = name(m.member);
       const left = due - now;
       if (left > 0 && left <= Math.max(20, c.roundSecs * 0.5))
-        push(`${c.id}:remind:${c.currentRound}:${m.member}`, { ...base, kind: "reminder", text: `${who}, round ${c.currentRound + 1} installment of ${c.contribution} tUSDC is due in ${fmt(left)}.` });
+        push(`${c.id}:remind:${c.currentRound}:${m.member}`, { ...base, kind: "reminder", text: `${who}, round ${c.currentRound + 1} installment of ${c.contribution} tUSDC is due in ${fmt(left)}${dueText(c, s.schedules?.[c.id])}.` });
       if (now > due && now <= late)
         push(`${c.id}:grace:${c.currentRound}:${m.member}`, {
           ...base,
           kind: "grace",
-          text: `${who} missed the round ${c.currentRound + 1} deadline. Catch-up plan: pay ${c.contribution} + ${Math.round(c.contribution * 5) / 100} tUSDC late fee within ${fmt(late - now)} and the record shows "recovered", not a default.`,
+          text: `${who} missed the round ${c.currentRound + 1} deadline${dueText(c, s.schedules?.[c.id])}. Catch-up plan: pay ${c.contribution} + ${Math.round(c.contribution * 5) / 100} tUSDC late fee within ${fmt(late - now)} and the record shows "recovered", not a default.`,
         });
     }
   }

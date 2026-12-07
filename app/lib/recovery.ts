@@ -12,6 +12,7 @@ import { PublicKey, type Keypair } from "@solana/web3.js";
 import { createTransferCheckedInstruction } from "@solana/spl-token";
 import { DECIMALS, MINT, recipientOf, toUnits, type CircleView } from "./chain";
 import { DATA_DIR, ata, ix, sendIxs } from "./server";
+import { recoveryMemo } from "./memos";
 
 export type Recovery = { circle: number; member: string; round: number; penalty: number; recipient: string; sig: string; at: number };
 const FILE = path.join(DATA_DIR, "recoveries.json");
@@ -38,6 +39,7 @@ export async function recover(kp: Keypair, c: CircleView, now: number) {
   const ixs = [await ix.contribute(kp, c)];
   if (rcp && rcp !== member)
     ixs.push(createTransferCheckedInstruction(ata(kp.publicKey), MINT, ata(new PublicKey(rcp)), kp.publicKey, toUnits(penalty).toNumber(), DECIMALS));
+  ixs.push(recoveryMemo(member, c.currentRound, rcp && rcp !== member ? penalty : 0));
   const sig = await sendIxs(ixs, [kp]);
   const all = readRecoveries();
   all.push({ circle: c.id, member, round: c.currentRound, penalty: rcp && rcp !== member ? penalty : 0, recipient: rcp ?? "", sig, at: Date.now() });

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { GunCalendar } from "./Schedule";
 import { useCallback, useState } from "react";
 import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
 import { refreshChain } from "@/lib/useChain";
@@ -135,6 +136,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
           <h2>Members &amp; trust markets</h2>
           <span className="note">Will this member pay every installment? YES = self-stake + vouches · NO = insurance</span>
         </div>
+        <GunCalendar circle={c} state={s} />
         <div className="members">
           {c.markets.map((m) => {
             const name = nameOf(s, m.member);
