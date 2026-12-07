@@ -6,7 +6,7 @@
 // only: anyone with access to this browser can use it.
 import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { Keypair, PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { confirmTx, connection as makeConn } from "./chain";
 
 const KEY = "kefil-guest-wallet";
@@ -46,7 +46,16 @@ export function useActor() {
   const { sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [guest, setGuest] = useState<Keypair | null>(null);
-  useEffect(() => setGuest(loadGuest()), []);
+  useEffect(() => {
+    const sync = () =>
+      setGuest((prev) => {
+        const k = loadGuest();
+        return k && prev && k.publicKey.equals(prev.publicKey) ? prev : k;
+      });
+    sync();
+    window.addEventListener("kefil-guest", sync);
+    return () => window.removeEventListener("kefil-guest", sync);
+  }, []);
 
   const sendGuest = useCallback(
     async (kp: Keypair, ixs: TransactionInstruction[] | Transaction) => {
@@ -62,7 +71,9 @@ export function useActor() {
     [connection]
   );
 
-  const actor: Actor | null = wallet
+  const wpk = wallet?.publicKey.toBase58();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const actor: Actor | null = useMemo(() => wallet
     ? {
         kind: "wallet",
         publicKey: wallet.publicKey,
@@ -79,11 +90,12 @@ export function useActor() {
       }
     : guest
       ? { kind: "guest", publicKey: guest.publicKey, send: (ixs) => sendGuest(guest, ixs), sendTx: (tx) => sendGuest(guest, tx) }
-      : null;
+      : null, [wpk, guest, sendGuest, sendTransaction, connection]);
 
   const becomeGuest = useCallback(() => {
     const kp = loadGuest(true)!;
     setGuest(kp);
+    window.dispatchEvent(new Event("kefil-guest"));
     return kp;
   }, []);
   return { actor, guest, becomeGuest, anchorWallet: wallet };
