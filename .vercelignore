@@ -1,0 +1,12 @@
+.keys
+.env*
+**/.env*
+target
+.anchor
+node_modules
+app/node_modules
+app/.next
+app/.data
+test-ledger
+*.log
+*keypair*.json

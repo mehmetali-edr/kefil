@@ -17,3 +17,6 @@ id.json
 seed-rep.log
 demo-check.log
 *.tsbuildinfo
+
+.vercel
+.env*
