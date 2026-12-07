@@ -55,3 +55,9 @@ export const inviteIxs = (from: PublicKey, circle: number, to: PublicKey[]) => [
   ...to.map((t) => SystemProgram.transfer({ fromPubkey: from, toPubkey: t, lamports: 0 })),
   signedMemo(from, INVITE_PREFIX + JSON.stringify({ f: from.toBase58(), c: circle })),
 ];
+
+/** A gün chat message (or host announcement), signed by a member. */
+export const chatIxs = (from: PublicKey, c: { id: number; pda: string }, text: string, announce: boolean) => [
+  SystemProgram.transfer({ fromPubkey: from, toPubkey: new PublicKey(c.pda), lamports: 0 }),
+  signedMemo(from, "kefil:msg:" + JSON.stringify({ c: c.id, f: from.toBase58(), t: text.slice(0, 280), ...(announce ? { a: 1 } : {}) })),
+];

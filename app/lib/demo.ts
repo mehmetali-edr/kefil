@@ -12,6 +12,7 @@ import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruct
 import { BN } from "@anchor-lang/core";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { recover } from "./recovery";
+import { chatTx, clearChat } from "./chat";
 import { scheduleMemo } from "./memos";
 import { demoSchedule } from "./schedule";
 import { DATA_DIR, PEOPLE, adminKey, ata, conn, getCircle, getState, ix, personKey, programAs, sendIxs, sendTx } from "./server";
@@ -149,6 +150,14 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
     const after = await getCircle(circle.id);
     const s = await getState(0);
     const order = after.order.map((i) => s.people[after.members[i]] ?? "?");
+    // The organizer pins the first announcement in the gün chat (best effort: never blocks the demo).
+    try {
+      const org = PEOPLE.find((p) => ppl[p].publicKey.toBase58() === after.members[0]);
+      if (org) {
+        sigs.push(await sendTx(chatTx(ppl[org], after, `Order is set! First gathering at ${order[0]}'s place. I bring tea, Ayşe brings börek. Pay before the deadline 🙂`, true), [ppl[org]]));
+        clearChat(after.id);
+      }
+    } catch {}
     return { text: `Payout order locked: ${order.join(" → ")}.`, sigs };
   }
 
@@ -162,7 +171,13 @@ async function runStep(step: StepId, d: Demo): Promise<{ text: string; sigs: str
         sigs.push(await sendIxs([await ix.contribute(ppl[p], circle)], [ppl[p]]));
       })
     );
-    if (step === "round2") return { text: "Ali, Ayşe and Ece paid round 2. Can and Deniz did not.", sigs };
+    if (step === "round2") {
+      try {
+        sigs.push(await sendTx(chatTx(ppl.Deniz, circle, "Sorry friends, salary is late this month. I will pay in the grace period.", false), [ppl.Deniz]));
+        clearChat(circle.id);
+      } catch {}
+      return { text: "Ali, Ayşe and Ece paid round 2. Can and Deniz did not. Deniz wrote in the chat that she will catch up.", sigs };
+    }
     const fresh = await getCircle(circle.id);
     const r = recipientOf(fresh, fresh.currentRound)!;
     sigs.push(await sendIxs([await ix.payout(admin, fresh, r)], [admin]));
