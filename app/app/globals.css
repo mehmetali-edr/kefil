@@ -227,3 +227,12 @@ select.input { appearance: none; }
 .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 240px; padding: 6px; background: var(--surface-solid); display: grid; }
 .menu button { border: 0; background: transparent; text-align: left; padding: 9px 12px; border-radius: 10px; display: flex; justify-content: space-between; gap: 10px; }
 .menu button:hover { background: var(--surface-2); }
+
+/* ---------- trust chart ---------- */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text); }
+.legend span, .chart-tip span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i, .chart-tip i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.chart-tip { position: absolute; top: 8px; transform: translateX(-50%); pointer-events: none; background: var(--surface-solid); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; min-width: 190px; box-shadow: var(--shadow); display: grid; gap: 3px; z-index: 5; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th, .tbl td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl th { color: var(--muted); font-weight: 700; }

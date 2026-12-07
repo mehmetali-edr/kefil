@@ -7,6 +7,7 @@ import { Avatar, Gauge, Toast, fmtSecs, nameOf, useChainNow } from "./Bits";
 import { CircleRing } from "./CircleRing";
 import { TradeModal, type TradeReq } from "./TradeModal";
 import { ShareModal } from "./Share";
+import { TrustChart } from "./TrustChart";
 import { RecommendedPanel, RisingChip, useDiscover } from "./Discover";
 
 export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleView; state: ChainState; compact?: boolean }) {
@@ -126,6 +127,8 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
             </a>
           </div>
         </div>
+
+        <TrustChart circleId={c.id} version={version} state={s} />
 
         <div className="section-title" style={{ margin: "10px 0 0" }}>
           <h2>Members &amp; trust markets</h2>
