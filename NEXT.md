@@ -15,8 +15,12 @@
 6. Demo video script (last).
 
 ## Deploy state
-- NOT pushed to GitHub and NOT deployed to Vercel. Waiting for Mali's written go-ahead in chat.
-- When deploying: keys go in the `KEFIL_KEYS` env var (JSON of .keys/*.json), plus `NEXT_PUBLIC_KEFIL_RPC` and `GEMINI_API_KEY` (optional, can be added later in the Vercel settings). Never commit `.keys/` or `.env*`.
+- GitHub: https://github.com/mehmetali-edr/kefil (public, main, pushed 2026-12-07 with Mali's approval).
+- Vercel: NOT deployed yet (Vercel was not signed in on this PC). To deploy: vercel.com/new → import mehmetali-edr/kefil → Root Directory `app` → env vars:
+  - `KEFIL_KEYS` = the value in `.keys/vercel-env.txt` (demo keys, local only, never commit)
+  - `NEXT_PUBLIC_KEFIL_RPC` = the value from `app/.env.local` (or https://api.devnet.solana.com)
+  - `GEMINI_API_KEY` optional, can be added later
+- After deploy, check /demo, /agents, /blink and dial.to unfurl of /api/actions/vouch.
 
 ## Resume
 `cd app && npx next dev -p 3400`, then open `/demo` and `/agents`.
