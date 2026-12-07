@@ -33,7 +33,7 @@ export default function DiscoverPage() {
             </div>
             <div className="col" style={{ gap: 6, minWidth: 0 }}>
               <div className="row wrap" style={{ gap: 8 }}>
-                <span className="name">{r.name}</span>
+                <Link href={`/passport/${r.wallet}`} className="name name-link" title="Open trust passport">{r.name}</Link>
                 <KindTag s={state} w={r.wallet} />
                 <span className={`chip ${r.defaults ? "no" : r.completed ? "gold" : ""}`}>{r.tier}</span>
                 {r.rising && <RisingChip why={r.risingWhy} />}

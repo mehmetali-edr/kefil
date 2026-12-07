@@ -312,3 +312,17 @@ select.input { appearance: none; }
 .bell-item:hover { background: rgba(255, 255, 255, 0.05); }
 .bell-item.new { background: rgba(210, 142, 5, 0.1); }
 .bell-ic { font-size: 15px; }
+
+/* ---------- trust passport ---------- */
+.passport { display: grid; gap: 16px; margin-top: 10px; }
+.passport-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.passport-stats { grid-template-columns: repeat(6, 1fr); }
+.passport-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.table-wrap { overflow-x: auto; }
+.name-link { color: inherit; text-decoration: none; }
+.name-link:hover { color: var(--gold-3); }
+@media (max-width: 760px) {
+  .passport-head { grid-template-columns: auto minmax(0, 1fr); }
+  .passport-stats { grid-template-columns: repeat(2, 1fr); }
+  .passport-cols { grid-template-columns: 1fr; }
+}

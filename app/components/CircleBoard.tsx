@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { deadline, explorer, lateAfter, recipientOf, type ChainState, type CircleView } from "@/lib/chain";
 import { refreshChain } from "@/lib/useChain";
@@ -146,7 +147,7 @@ export function CircleBoard({ circle: c, state: s, compact }: { circle: CircleVi
                 <Avatar name={name} size="lg" out={m.defaulted} />
                 <div className="col" style={{ gap: 8, minWidth: 0 }}>
                   <div className="row wrap" style={{ gap: 8 }}>
-                    <span className="name">{name}</span>
+                    <Link href={`/passport/${m.member}`} className="name name-link" title="Open trust passport">{name}</Link>
                     <KindTag s={s} w={m.member} />
                     {rising.has(m.member) && !m.defaulted && <RisingChip why={rising.get(m.member)} />}
                     {(s.recoveries ?? []).filter((r) => r.circle === c.id && r.member === m.member).map((r) => (
