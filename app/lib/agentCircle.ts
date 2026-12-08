@@ -8,7 +8,8 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { BN } from "@anchor-lang/core";
-import { getAccount, TOKEN_PROGRAM_ID, createMintToInstruction, createApproveCheckedInstruction } from "@solana/spl-token";
+import { getAccount, TOKEN_PROGRAM_ID, createMintToInstruction, createApproveCheckedInstruction, createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
+import { AGENT_OWNERS, OWNER_LIMIT } from "./agentOwners";
 import { allowanceOf, autopayKey, runAutopay } from "./autopay";
 import { Keypair, type TransactionInstruction } from "@solana/web3.js";
 import { MINT, lateAfter, recipientOf, requiredStake, toUnits, type ChainState, type CircleView } from "./chain";
@@ -110,6 +111,24 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     await topUp(ali, 400);
     await topUp(personKey("Ayşe"), 60);
     if (ixs.length) await sendIxs(ixs, [admin]);
+    // Owners: each human owner grants its bot a capped, revocable allowance (SPL approve on the owner's own wallet).
+    const grants: { a: Agent; owner: string; kp: Keypair }[] = [];
+    for (const a of agents) {
+      const owner = AGENT_OWNERS[a.name];
+      if (!owner) continue;
+      const kp = personKey(owner);
+      const cur = await getAccount(conn, ata(kp.publicKey)).catch(() => null);
+      if (cur?.delegate?.toBase58() === a.wallet && Number(cur.delegatedAmount) / 1e6 >= OWNER_LIMIT - 0.01) continue;
+      grants.push({ a, owner, kp });
+    }
+    if (grants.length) {
+      const gix = grants.flatMap(({ a, kp }) => [
+        createAssociatedTokenAccountIdempotentInstruction(admin.publicKey, ata(kp.publicKey), kp.publicKey, MINT),
+        createApproveCheckedInstruction(ata(kp.publicKey), MINT, a.kp.publicKey, kp.publicKey, BigInt(OWNER_LIMIT * 1e6), 6),
+      ]);
+      const gsig = await sendIxs(gix, [admin, ...grants.map((g) => g.kp)]);
+      for (const g of grants) say(g.owner, "human", `approve ${g.a.name} · ${OWNER_LIMIT} tUSDC limit`, `${g.owner} owns ${g.a.name}: a capped allowance on ${g.owner}'s own wallet, enforced by the token program and revocable at any time.`, gsig);
+    }
     const cid = Math.floor(Date.now() / 1000);
     const create = await programAs(admin)
       .methods.createCircle(new BN(cid), toUnits(CONTRIB), 5, new BN(60), new BN(10), toUnits(20), `Agent Credit Circle · ${new Date().toISOString().slice(11, 16)}`)
@@ -315,8 +334,18 @@ export async function agentWallets() {
     conn.getMultipleAccountsInfo([...agents.map((a) => a.kp.publicKey), autopayKey().publicKey]),
     allowanceOf(ali).catch(() => null),
   ]);
+  const owned = await Promise.all(
+    agents.map(async (a) => {
+      const owner = AGENT_OWNERS[a.name];
+      if (!owner) return null;
+      const w = personKey(owner).publicKey;
+      const acc = await getAccount(conn, ata(w)).catch(() => null);
+      const delegate = acc?.delegate?.toBase58() ?? null;
+      return { name: owner, wallet: w.toBase58(), limit: delegate === a.wallet ? Number(acc!.delegatedAmount) / 1e6 : 0, granted: delegate === a.wallet };
+    })
+  );
   return {
-    agents: Object.fromEntries(agents.map((a, i) => [a.wallet, { tusdc: bals[i], sol: (sols[i]?.lamports ?? 0) / 1e9 }])),
+    agents: Object.fromEntries(agents.map((a, i) => [a.wallet, { tusdc: bals[i], sol: (sols[i]?.lamports ?? 0) / 1e9, treasury: a.treasury, owner: owned[i] }])),
     autopay: { wallet: autopayKey().publicKey.toBase58(), sol: (sols[agents.length]?.lamports ?? 0) / 1e9, principal: ali.toBase58(), allowance: al?.on ? al.amount : 0, balance: al?.balance ?? 0 },
   };
 }
