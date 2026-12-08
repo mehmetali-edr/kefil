@@ -63,6 +63,12 @@ Order locks as **Ali → Ayşe → Deniz → Ece → Can**.
 - Rounds 3–4: Deniz and Ece receive 400 each. Round 5 (Can's) is skipped: nobody pays into a pot with no one to receive it. Circle completes.
 - Ali, Ayşe, Deniz and Ece settle **YES**, get their stakes and vouches back, and their Reputation shows +1 completed circle. Can's shows +1 default: next time his self-stake is doubled.
 
+## Outside insurers: the Risk Desk
+
+You do not have to be in a gün to price it. On the Risk Desk (`/insure`) anyone outside the circle can **Insure** a member, buying NO and getting paid if that member defaults, or **Underwrite** them, buying YES and earning the hedgers’ stakes when the member pays. This brings extra liquidity and a price from people with no stake in the friendship. The desk shows your open exposure, premium earned and cover paid out.
+
+![Risk desk](docs/screenshots/risk-desk.jpg)
+
 ## Made for friends: the social layer
 
 Altın günü happens between friends, so the whole loop, from inviting people to settling the last turn, lives in the app. Every piece of it is on-chain: signed memos and 0-lamport transfers keep friendships, invites, chat and names in the wallets' and circles' own transaction history. There is no database, and nothing is lost between serverless instances.

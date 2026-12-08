@@ -2,7 +2,7 @@
 // the end-of-gün report card once it completes.
 import { ImageResponse } from "next/og";
 import { getState } from "@/lib/server";
-import { buildReport } from "@/lib/report";
+import { buildReport, circleTitle } from "@/lib/report";
 import { periodLabel } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
@@ -22,12 +22,6 @@ async function gfont(family: string) {
   return fontCache[family];
 }
 
-function titleOf(name: string, createdAt?: number) {
-  const base = name.startsWith("Demo circle") ? "Demo gün" : name.startsWith("Agent Credit Circle") ? "Agent circle" : name;
-  if (base === name || !createdAt) return base;
-  return `${base} · ${new Date(createdAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
-}
-
 export async function GET(req: Request) {
   const s = await getState();
   const c = s.circles.find((x) => x.id === Number(new URL(req.url).searchParams.get("id")));
@@ -39,7 +33,7 @@ export async function GET(req: Request) {
   const h = Math.min(52, Math.floor(250 / Math.max(1, rows.length)) - 8);
   const fs = Math.round(h * 0.6);
   const [font, sans] = await Promise.all([gfont("Playfair+Display:wght@700"), gfont("Plus+Jakarta+Sans:wght@600")]);
-  const title = titleOf(c.name, c.createdAt);
+  const title = circleTitle(c.name, c.createdAt);
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: 56, background: "linear-gradient(135deg, #fffaf0 0%, #f7ead2 60%, #efd9b0 100%)", color: NAVY, fontFamily: font && sans ? "Jakarta" : "sans-serif", border: "10px solid #e7c27a" }}>

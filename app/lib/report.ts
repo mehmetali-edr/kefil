@@ -27,6 +27,13 @@ export type Report = {
   backersWon: number;
 };
 
+/** Human title for a circle: demo and agent circles get a date instead of a UTC time. */
+export function circleTitle(name: string, createdAt?: number) {
+  const base = name.startsWith("Demo circle") ? "Demo gün" : name.startsWith("Agent Credit Circle") ? "Agent circle" : name;
+  if (base === name || !createdAt) return base;
+  return `${base} · ${new Date(createdAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" })}`;
+}
+
 export function buildReport(s: ChainState, c: CircleView): Report {
   const nameOf = (w: string) => s.people[w] ?? w.slice(0, 4) + "…";
   const recovered = new Set((s.recoveries ?? []).filter((r) => r.circle === c.id).map((r) => r.member));
@@ -65,7 +72,7 @@ export function buildReport(s: ChainState, c: CircleView): Report {
   });
   return {
     id: c.id,
-    name: c.name,
+    name: circleTitle(c.name, c.createdAt),
     state: c.state,
     contribution: c.contribution,
     rounds: c.members.length,
