@@ -8,7 +8,8 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { BN } from "@anchor-lang/core";
-import { getAccount, TOKEN_PROGRAM_ID, createMintToInstruction } from "@solana/spl-token";
+import { getAccount, TOKEN_PROGRAM_ID, createMintToInstruction, createApproveCheckedInstruction } from "@solana/spl-token";
+import { allowanceOf, autopayKey, runAutopay } from "./autopay";
 import { Keypair, type TransactionInstruction } from "@solana/web3.js";
 import { MINT, lateAfter, recipientOf, requiredStake, toUnits, type ChainState, type CircleView } from "./chain";
 import { scheduleMemo } from "./memos";
@@ -135,7 +136,11 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     const rep = s.reputations.find((x) => x.wallet === aliW);
     const stake = Math.max(20, requiredStake(circle.minStake, rep));
     const sig = await sendIxs([await ix.join(ali, circle, stake)], [ali]);
-    say("Ali", "human", `join · stake ${stake}`, "Human member. Turned on his auto-pay agent: it pays each installment from his wallet, capped at 50 tUSDC a round.", sig);
+    say("Ali", "human", `join · stake ${stake}`, "Human member. He keeps his own wallet and hands only the installments to an auto-pay agent.", sig);
+    // Ali signs an SPL approve: the agent may spend up to CAP from Ali's own token account. Revocable any time.
+    const CAP = CONTRIB * 5;
+    const sig2 = await sendIxs([createApproveCheckedInstruction(ata(ali.publicKey), MINT, autopayKey().publicKey, ali.publicKey, BigInt(CAP * 1e6), 6)], [ali]);
+    say("Ali", "human", `approve auto-pay · cap ${CAP}`, `Signed an SPL approve: the Kefil auto-pay agent (${autopayKey().publicKey.toBase58().slice(0, 4)}…) may spend up to ${CAP} tUSDC from Ali's own wallet. The money stays with Ali; he can revoke at any time.`, sig2);
     return out;
   }
 
@@ -153,7 +158,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       [scraper, compute.wallet, 15, true, `ComputeBot runway ${rw.ComputeBot.toFixed(1)} rounds: safe, vouching.`, "agent"],
       [trader, flaky.wallet, 25, false, `FlakyBot runway only ${rw.FlakyBot.toFixed(1)} rounds for 5 installments: insuring.`, "agent"],
       [compute, flaky.wallet, 10, false, `FlakyBot can't fund the whole circle from its treasury: small hedge.`, "agent"],
-      [trader, aliW, 10, true, "Ali delegated installments to an auto-pay agent with a spending cap: low chance of a missed round, vouching for the human.", "agent"],
+      [trader, aliW, 10, true, "Ali gave an auto-pay agent a capped, revocable allowance for his installments: low chance of a missed round, vouching for the human.", "agent"],
       ["Ayşe", compute.wallet, 20, true, "Human vouching for an agent: she uses ComputeBot's inference API every day.", "human"],
     ];
     for (const [who, member, amt, yes, why, kind] of trades) {
@@ -177,8 +182,13 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       if (m.defaulted || m.paidRounds.includes(circle.currentRound)) continue;
       const name = s.people[m.member];
       if (m.member === aliW) {
-        const sig = await sendIxs([await ix.contribute(ali, circle)], [ali]);
-        say("Ali's auto-pay", "autopay", `pay round ${circle.currentRound + 1}`, `Paid ${CONTRIB} tUSDC for Ali, within his 50 tUSDC cap. Ali didn't have to do anything.`, sig);
+        // The auto-pay agent signs with its own key; the token program checks Ali's allowance.
+        const r = (await runAutopay(await getState(0), aliW)).find((x) => x.circle === circle.id);
+        if (r) say("Ali's auto-pay", "autopay", r.paid ? `contribute_for(Ali) · round ${circle.currentRound + 1}` : "can't pay", r.reason, r.sig);
+        else {
+          const al = await allowanceOf(ali.publicKey);
+          say("Ali's auto-pay", "autopay", "nothing due", `Allowance left ${al.amount} tUSDC.`);
+        }
         continue;
       }
       const a = agents.find((x) => x.wallet === m.member)!;

@@ -6,6 +6,7 @@ import { Avatar, Medal, Toast, nameOf } from "@/components/Bits";
 import { PublicKey } from "@solana/web3.js";
 import { useActor } from "@/lib/actor";
 import { FriendsPanel } from "@/components/Friends";
+import { AutoPayCard } from "@/components/AutoPay";
 
 function Badge({ name, rep, wallet }: { name: string; rep?: ReputationView; wallet: string }) {
   const completed = rep?.completed ?? 0;
@@ -91,6 +92,7 @@ export default function Profile() {
           </button>
         </div>
       )}
+      <AutoPayCard />
       <FriendsPanel state={state} />
       <div className="badges">
         {me && <Badge name="You" wallet={me} rep={state?.reputations.find((r) => r.wallet === me)} />}
