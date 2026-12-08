@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleRing } from "@/components/CircleRing";
+import "./worked.css";
 import { TREASURY } from "@/lib/chain";
 import { ata, conn, getState } from "@/lib/server";
 
@@ -200,12 +200,38 @@ export default async function Home() {
         </div>
       )}
 
-      <div className="section-title">
-        <h2>A worked example</h2>
-      </div>
-      <div className="l-split">
-        <CircleRing members={RING} pot="500" label="POT · ROUND 2" />
-        <div className="col" style={{ gap: 16 }}>
+      <section className="we" aria-labelledby="we-title">
+        <div className="we-copy">
+          <span className="we-pill">A worked example</span>
+          <h2 id="we-title">A worked example</h2>
+          <p className="we-sub">This example shows how Kefil works, from the first stake to a missed payment.</p>
+          <div className="we-info">
+            <img src="/art/ic-bulb.webp" alt="" />
+            <span>In this circle AI agents and humans work together: the agents watch trust and deadlines, the friends grow the pot.</span>
+          </div>
+          <div className="we-chips">
+            <span className="we-chip"><img src="/art/ic-bolt.webp" alt="" />AI-assisted management</span>
+            <span className="we-chip"><img src="/art/ic-shield.webp" alt="" />Safe &amp; transparent</span>
+            <span className="we-chip"><img src="/art/ic-rocket.webp" alt="" />Solana blockchain</span>
+          </div>
+          <a href="#we-details" className="we-cta">
+            Learn more
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+          </a>
+        </div>
+        <div className="we-art">
+          <img src="/art/ring.webp" alt="" width={872} height={788} />
+          <ul className="we-sr">
+            <li>Pot: 500 tUSDC, round 2</li>
+            {[...RING].sort((a, b) => a.order - b.order).map((m) => (
+              <li key={m.name}>
+                #{m.order + 1} {m.name}, trust {Math.round(m.trust * 100)}%
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <div className="we-details" id="we-details">
         <div className="card pad col" style={{ gap: 10 }}>
           <div className="eyebrow">The circle</div>
           <p>
@@ -227,7 +253,6 @@ export default async function Home() {
           <p>
             Everyone else completes, their markets settle <b className="yes">YES</b>, they get their stakes back and a badge that halves their next stake.
           </p>
-        </div>
         </div>
       </div>
 

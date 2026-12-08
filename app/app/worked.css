@@ -1,0 +1,40 @@
+/* Home: "A worked example" hero, after Mali's reference board. */
+.we { position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; align-items: center; margin: 46px 0 10px; }
+.we-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding-left: 8px; }
+.we-pill { display: inline-block; padding: 9px 22px; border-radius: 999px; font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #2a1a08;
+  background: linear-gradient(180deg, #ffe3a3, #f0c062 55%, #e2a845); box-shadow: 0 8px 22px rgba(214, 160, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.we h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(44px, 4.6vw, 72px); line-height: 1.04; letter-spacing: -0.015em; color: #17142a; margin: 26px 0 14px; }
+.we-sub { color: #6c6458; font-size: 19px; line-height: 1.5; max-width: 470px; margin: 0; }
+.we-info { display: flex; align-items: center; gap: 16px; margin-top: 54px; padding: 16px 22px 16px 16px; max-width: 470px; border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 250, 238, 0.92), rgba(250, 238, 214, 0.85)); border: 1px solid rgba(214, 170, 92, 0.45);
+  box-shadow: 0 10px 30px rgba(170, 120, 40, 0.12), inset 0 1px 0 #fff; color: #2b2620; font-size: 15.5px; line-height: 1.5; }
+.we-info img { width: 62px; height: 57px; flex: none; border-radius: 50%; mask: radial-gradient(circle, #000 60%, transparent 72%); -webkit-mask: radial-gradient(circle, #000 60%, transparent 72%); }
+.we-chips { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 38px; }
+.we-chip { display: inline-flex; align-items: center; gap: 18px; padding: 6px 28px 6px 8px; min-width: 300px; border-radius: 999px; background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(214, 180, 120, 0.25); box-shadow: 0 6px 18px rgba(150, 110, 50, 0.1); font-weight: 600; font-size: 16px; color: #1d1a24; }
+.we-chip img { width: 42px; height: 40px; border-radius: 50%; mask: radial-gradient(circle, #000 62%, transparent 72%); -webkit-mask: radial-gradient(circle, #000 62%, transparent 72%); }
+.we-cta { display: inline-flex; align-items: center; gap: 22px; margin-top: 42px; padding: 18px 30px 18px 64px; border-radius: 999px; font-size: 18px; font-weight: 700; color: #fff !important;
+  text-decoration: none; background: linear-gradient(180deg, #2a2b3a, #0f1019); border: 1.5px solid rgba(240, 192, 98, 0.75);
+  box-shadow: 0 0 0 4px rgba(240, 192, 98, 0.12), 0 12px 34px rgba(214, 150, 40, 0.35); transition: transform 0.15s, box-shadow 0.15s; }
+.we-cta:hover { transform: translateY(-2px); box-shadow: 0 0 0 5px rgba(240, 192, 98, 0.2), 0 16px 40px rgba(214, 150, 40, 0.45); }
+.we-cta svg { width: 18px; height: 18px; }
+.we-art { position: relative; margin: -30px -40px -30px 0; }
+.we-art img { display: block; width: 100%; height: auto;
+  mask: radial-gradient(ellipse 54% 54% at 50% 50%, #000 78%, transparent 100%); -webkit-mask: radial-gradient(ellipse 54% 54% at 50% 50%, #000 78%, transparent 100%); }
+.we-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.we-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 18px; scroll-margin-top: 90px; }
+@media (max-width: 1100px) {
+  .we { grid-template-columns: 1fr; }
+  .we-art { margin: 0 auto; max-width: 640px; width: 100%; }
+}
+@media (max-width: 700px) {
+  .we { margin-top: 28px; }
+  .we-copy { padding-left: 0; }
+  .we-sub { font-size: 16px; }
+  .we-info { margin-top: 28px; }
+  .we-chips { margin-top: 22px; }
+  .we-chip { min-width: 0; }
+  .we-cta { margin-top: 26px; padding: 15px 26px 15px 36px; }
+  .we-art { margin: 6px -14px 0; width: auto; }
+  .we-details { grid-template-columns: 1fr; }
+}
