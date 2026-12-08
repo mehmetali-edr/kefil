@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { CircleRing } from "@/components/CircleRing";
+import { TREASURY } from "@/lib/chain";
+import { ata, conn, getState } from "@/lib/server";
+
+export const revalidate = 60;
 
 const RING = [
   { name: "Ali", trust: 1, paid: true, order: 0, received: true },
@@ -9,60 +13,199 @@ const RING = [
   { name: "Ece", trust: 0.9, paid: true, order: 3 },
 ];
 
-const HOW = [
-  { t: "Join with skin in the game", d: "Everyone puts a self-stake on themselves. It opens the YES side of their own market: “Will I pay every installment?”" },
-  { t: "Friends vouch, late receivers insure", d: "Vouching buys YES. Insurance buys NO. Trust score = YES ÷ (YES + NO), live and public." },
-  { t: "Trust sets the order", d: "When the circle starts, the highest score receives the pot first. A weak score means you wait longest, so nobody can run off with an early pot." },
-  { t: "The clock settles it, no oracle", d: "Miss a round past deadline + grace and anyone can mark the default. Your market settles NO and insurers split the pool. Finish and you earn a soulbound badge." },
-];
+const ICON = {
+  stake: <path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z M9 12l2.2 2.2L15.5 10" />,
+  vouch: <path d="M3 12.5 7 8.5l3 1.5 3-2.5 4 0 4 4M7 8.5l-4 4 5 5 1.5-1.5M21 12.5l-5 5-2-2M9.5 16l2 2M12 13.5l2.5 2.5" />,
+  order: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <circle cx="4.5" cy="6" r="1.4" />
+      <circle cx="4.5" cy="12" r="1.4" />
+      <circle cx="4.5" cy="18" r="1.4" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />,
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  friends: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+      <path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.3c1.6.6 2.7 2.2 3 4.7" />
+    </>
+  ),
+  ring: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="4" r="1.8" />
+      <circle cx="19.6" cy="14.5" r="1.8" />
+      <circle cx="4.4" cy="14.5" r="1.8" />
+    </>
+  ),
+  coins: (
+    <>
+      <ellipse cx="10" cy="7" rx="6" ry="2.5" />
+      <path d="M4 7v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M4 11v4c0 1.4 2.7 2.5 6 2.5 1 0 1.9-.1 2.7-.3" />
+      <circle cx="17" cy="16" r="3.5" />
+    </>
+  ),
+  shield: <path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z" />,
+};
+const Ic = ({ k }: { k: keyof typeof ICON }) => (
+  <svg viewBox="0 0 24 24" aria-hidden>
+    {ICON[k]}
+  </svg>
+);
 
-export default function Home() {
+const HOW = [
+  { icon: "stake", t: "Join with skin in the game", d: "Everyone puts a self-stake on themselves. It opens the YES side of their own market: “Will I pay every installment?”", href: "/circles" },
+  { icon: "vouch", t: "Friends vouch, late receivers insure", d: "Vouching buys YES. Insurance buys NO. Trust score = YES ÷ (YES + NO), live and public.", href: "/discover" },
+  { icon: "order", t: "Trust sets the order", d: "The highest score receives the pot first. A weak score waits longest, so nobody runs off with an early pot.", href: "/demo" },
+  { icon: "clock", t: "The clock settles it", d: "Miss a round past deadline + grace and anyone can mark the default. No oracle: the program checks the cluster clock.", href: "/demo" },
+] as const;
+
+async function liveStats() {
+  try {
+    const s = await getState();
+    const members = new Set(s.circles.flatMap((c) => c.members));
+    const saved = s.circles.reduce((t, c) => t + c.markets.reduce((u, m) => u + m.paidRounds.length, 0) * c.contribution, 0);
+    const backed = s.circles.reduce((t, c) => t + c.poolTotal, 0);
+    const defaults = s.circles.reduce((t, c) => t + c.defaults, 0);
+    let fees = 0;
+    try {
+      fees = Number((await conn.getTokenAccountBalance(ata(TREASURY))).value.uiAmount ?? 0);
+    } catch {}
+    return { circles: s.circles.length, members: members.size, saved, backed, defaults, fees };
+  } catch {
+    return null;
+  }
+}
+const fmt = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString("en-US"));
+
+export default async function Home() {
+  const st = await liveStats();
   return (
     <>
-      <section className="hero">
-        <div>
-          <div className="eyebrow">Altın günü · ROSCA · tontine · susu — on Solana</div>
-          <h1 style={{ marginTop: 14 }}>
+      <section className="l-hero">
+        <div className="copy">
+          <div className="l-eyebrow">Traditional solidarity, on Solana</div>
+          <h1>
             Save together.
-            <br />
-            <em>Trust</em>, priced.
+            <em>Trust, priced.</em>
           </h1>
           <p className="lead">
-            Kefil is a rotating savings circle with a prediction market on every member. Friends vouch for each other with money, late receivers insure themselves, and the chain&apos;s own clock settles who paid. No oracle, no bank, no awkward phone calls.
+            Kefil is an altın günü, a rotating savings circle, with a trust market on every member. Friends vouch for each other with money, late
+            receivers insure themselves, and the chain&apos;s own clock settles who paid. No oracle, no bank, no awkward phone calls.
           </p>
-          <div className="row wrap">
-            <Link href="/demo" className="btn">
-              ▶ Watch a circle play out
+          <div className="l-ctas">
+            <Link href="/circles" className="btn">
+              Join a gün <span aria-hidden>→</span>
             </Link>
-            <Link href="/circles" className="btn ghost">
-              Browse circles
+            <Link href="/demo" className="play">
+              <i aria-hidden>▶</i> Watch a gün play out
             </Link>
           </div>
-          <p className="note" style={{ marginTop: 18 }}>
-            <b className="gold">“Kefil”</b> is Turkish for guarantor: the friend who signs for you.
-          </p>
+          <div className="l-badges">
+            <div>
+              <Ic k="bolt" />
+              <span>
+                <b>Solana-powered</b>Fast, sub-cent fees
+              </span>
+            </div>
+            <div>
+              <Ic k="eye" />
+              <span>
+                <b>Transparent</b>Auditable on-chain
+              </span>
+            </div>
+            <div>
+              <Ic k="friends" />
+              <span>
+                <b>Built for friends</b>Invite, vouch, chat
+              </span>
+            </div>
+          </div>
         </div>
-        <CircleRing members={RING} pot="500" label="POT · ROUND 2" />
+        <div className="l-art" role="img" aria-label="Friends laughing at an altın günü, one holding up a gold coin, with tea glasses on the table">
+          <div className="photo" />
+        </div>
       </section>
 
-      <div className="section-title">
-        <h2>How it works</h2>
-        <span className="note">One program, four account types, zero oracles</span>
-      </div>
-      <div className="how">
-        {HOW.map((h, i) => (
-          <div className="card" key={i}>
-            <div className="n">{i + 1}</div>
+      <div className="l-features">
+        {HOW.map((h) => (
+          <Link href={h.href} className="l-feature" key={h.t}>
+            <span className="ic">
+              <Ic k={h.icon} />
+            </span>
             <h3>{h.t}</h3>
             <p>{h.d}</p>
-          </div>
+            <span className="go" aria-hidden>
+              →
+            </span>
+          </Link>
         ))}
       </div>
+
+      {st && (
+        <div className="l-stats">
+          <div className="l-stat">
+            <Ic k="ring" />
+            <div>
+              <b>{fmt(st.circles)}</b>
+              <span>gün circles on devnet</span>
+            </div>
+          </div>
+          <div className="l-stat">
+            <Ic k="friends" />
+            <div>
+              <b>{fmt(st.members)}</b>
+              <span>members (humans + agents)</span>
+            </div>
+          </div>
+          <div className="l-stat">
+            <Ic k="coins" />
+            <div>
+              <b>{fmt(st.saved)}</b>
+              <span>tUSDC saved together</span>
+            </div>
+          </div>
+          <div className="l-stat">
+            <Ic k="shield" />
+            <div>
+              <b>{fmt(st.backed)}</b>
+              <span>tUSDC backing trust</span>
+            </div>
+          </div>
+          <div className="l-stat">
+            <Ic k="vouch" />
+            <div>
+              <b>{fmt(st.defaults)}</b>
+              <span>defaults settled, no oracle</span>
+            </div>
+          </div>
+          <div className="script">
+            Stronger together <span aria-hidden>♥</span>
+          </div>
+          <div className="live">Live from the Kefil program on Solana devnet · test money · treasury fees so far: {st.fees.toFixed(2)} tUSDC</div>
+        </div>
+      )}
 
       <div className="section-title">
         <h2>A worked example</h2>
       </div>
-      <div className="example">
+      <div className="l-split">
+        <CircleRing members={RING} pot="500" label="POT · ROUND 2" />
+        <div className="col" style={{ gap: 16 }}>
         <div className="card pad col" style={{ gap: 10 }}>
           <div className="eyebrow">The circle</div>
           <p>
@@ -85,6 +228,7 @@ export default function Home() {
             Everyone else completes, their markets settle <b className="yes">YES</b>, they get their stakes back and a badge that halves their next stake.
           </p>
         </div>
+        </div>
       </div>
 
       <div className="section-title">
@@ -104,7 +248,7 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="card pad row between wrap" style={{ marginTop: 40, background: "linear-gradient(135deg, rgba(243,192,107,.16), rgba(226,103,63,.08))" }}>
+      <div className="l-cta">
         <div>
           <h2 className="serif" style={{ fontSize: 34 }}>Two AI agents watch every circle</h2>
           <p className="muted" style={{ maxWidth: 640 }}>

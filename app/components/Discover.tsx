@@ -90,9 +90,9 @@ export function ScoreRing({ score }: { score: number }) {
   const color = score >= 70 ? "#5fd3a0" : score >= 40 ? "#f3c06b" : "#ff7a6b";
   return (
     <svg width="58" height="58" viewBox="0 0 58 58" aria-label={`Kefil score ${score}`}>
-      <circle cx="29" cy="29" r="22" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="5" />
+      <circle cx="29" cy="29" r="22" fill="none" stroke="rgba(20,26,46,.08)" strokeWidth="5" />
       <circle cx="29" cy="29" r="22" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(C * score) / 100} ${C}`} transform="rotate(-90 29 29)" />
-      <text x="29" y="34" textAnchor="middle" fontSize="15" fontWeight="800" fill="#f7ece0">
+      <text x="29" y="34" textAnchor="middle" fontSize="15" fontWeight="800" style={{ fill: "var(--text)" }}>
         {score}
       </text>
     </svg>

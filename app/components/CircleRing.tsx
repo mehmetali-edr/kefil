@@ -35,7 +35,7 @@ export function CircleRing({ members, pot, label }: { members: RingMember[]; pot
           <circle cx="250" cy="250" r="205" fill="none" stroke="url(#ring-line)" strokeWidth="1" strokeDasharray="2 10" />
           <circle cx="250" cy="250" r="118" fill="none" stroke="url(#ring-line)" strokeWidth="1" strokeDasharray="1 7" />
         </g>
-        <circle cx="250" cy="250" r={R} fill="none" stroke="rgba(243,192,107,.28)" strokeWidth="2" />
+        <circle cx="250" cy="250" r={R} fill="none" stroke="rgba(201,162,90,.45)" strokeWidth="2" />
 
         {/* coins from payers to the pot */}
         {members.map((m, i) => {
@@ -62,17 +62,17 @@ export function CircleRing({ members, pot, label }: { members: RingMember[]; pot
           return (
             <g key={m.name + i} transform={`translate(${x} ${y})`} opacity={m.defaulted ? 0.75 : 1}>
               {m.turn && <circle r="46" fill="none" stroke="#ffe3a8" strokeWidth="2" className="pulse" />}
-              <circle r="34" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.08)" strokeWidth="5" />
+              <circle r="34" fill="rgba(20,26,46,.06)" stroke="rgba(20,26,46,.1)" strokeWidth="5" />
               <circle r="34" fill="none" stroke={m.defaulted ? "#ff7a6b" : "#5fd3a0"} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${C * t} ${C}`} transform="rotate(-90)" style={{ transition: "stroke-dasharray .8s" }} />
               <circle r="26" fill={m.defaulted ? "#555" : color} />
               <text y="8" textAnchor="middle" fontSize="22" fontWeight="800" fill="#2a1208">{m.name[0]}</text>
-              <text y="56" textAnchor="middle" fontSize="13" fontWeight="700" fill="#f7ece0">{m.name}</text>
-              <text y="72" textAnchor="middle" fontSize="11" fill={m.defaulted ? "#ff7a6b" : "#bfa892"}>
+              <text y="56" textAnchor="middle" fontSize="13" fontWeight="700" style={{ fill: "var(--text)" }}>{m.name}</text>
+              <text y="72" textAnchor="middle" fontSize="11" style={{ fill: m.defaulted ? "var(--no)" : "var(--muted)" }}>
                 {m.defaulted ? "defaulted" : `trust ${Math.round(t * 100)}%`}
               </text>
               {m.order !== undefined && (
                 <g transform="translate(26 -26)">
-                  <circle r="11" fill={m.received ? "#5fd3a0" : "#241713"} stroke="#f3c06b" strokeWidth="1.5" />
+                  <circle r="11" fill={m.received ? "#5fd3a0" : "#141a2e"} stroke="#f3c06b" strokeWidth="1.5" />
                   <text y="4" textAnchor="middle" fontSize="11" fontWeight="800" fill={m.received ? "#08261a" : "#f3c06b"}>
                     {m.order + 1}
                   </text>

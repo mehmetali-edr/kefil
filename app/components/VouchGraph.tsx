@@ -129,11 +129,11 @@ export function VouchGraph({ state }: { state: ChainState }) {
                   <g onMouseEnter={() => setHover(n.id)} onMouseLeave={() => setHover(null)} opacity={dim ? 0.25 : 1} style={{ cursor: "pointer" }}>
                     <circle cx={n.x} cy={n.y} r={r + 8} fill="transparent" />
                     {n.defaults > 0 && <circle cx={n.x} cy={n.y} r={r + 4} fill="none" stroke={INSURE} strokeWidth={2.5} />}
-                    <circle cx={n.x} cy={n.y} r={r} fill={SOLID[n.name] ?? "#8a7a6a"} stroke="#241713" strokeWidth={2} />
+                    <circle cx={n.x} cy={n.y} r={r} fill={SOLID[n.name] ?? "#8a7a6a"} stroke="#fffaf2" strokeWidth={2} />
                     <text x={n.x} y={n.y + 5} textAnchor="middle" fontSize={n.agent ? 15 : 14} fontWeight={700} fill="#1b100d">
                       {n.agent ? "🤖" : n.name[0]}
                     </text>
-                    <text x={n.x} y={n.y + r + 16} textAnchor="middle" fontSize="12" fill="rgba(255,240,225,0.85)">
+                    <text x={n.x} y={n.y + r + 16} textAnchor="middle" fontSize="12" style={{ fill: "var(--text)" }}>
                       {n.name}
                     </text>
                   </g>

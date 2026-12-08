@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono, Instrument_Serif } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono, Playfair_Display, Caveat } from "next/font/google";
 import "./globals.css";
+import "./theme.css";
 import Providers from "@/components/Providers";
 import Shell from "@/components/Shell";
 
 const sans = Plus_Jakarta_Sans({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
-const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
+const serif = Playfair_Display({ variable: "--font-serif", subsets: ["latin", "latin-ext"], style: ["normal", "italic"] });
+const script = Caveat({ variable: "--font-script", subsets: ["latin", "latin-ext"], weight: "600" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3400"),
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable} ${script.variable}`}>
       <body>
         <Providers>
           <Shell>{children}</Shell>

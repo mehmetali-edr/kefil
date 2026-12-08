@@ -109,39 +109,39 @@ export function TrustChart({ circleId, version, state }: { circleId: number; ver
               const x1 = k + 1 < data.rounds.length ? x(data.rounds[k + 1].index) : x(n - 1);
               return (
                 <g key={k}>
-                  {k % 2 === 0 && <rect x={x0} y={PAD.t} width={Math.max(0, x1 - x0)} height={H - PAD.t - PAD.b} fill="rgba(255,220,170,.035)" />}
-                  <line x1={x0} x2={x0} y1={PAD.t} y2={H - PAD.b} stroke="rgba(255,220,170,.18)" strokeDasharray="3 4" />
-                  <text x={x0 + 4} y={H - PAD.b + 16} fontSize="11" fill="#bfa892">R{r.round + 1}</text>
+                  {k % 2 === 0 && <rect x={x0} y={PAD.t} width={Math.max(0, x1 - x0)} height={H - PAD.t - PAD.b} fill="rgba(20,26,46,.025)" />}
+                  <line x1={x0} x2={x0} y1={PAD.t} y2={H - PAD.b} stroke="rgba(20,26,46,.16)" strokeDasharray="3 4" />
+                  <text x={x0 + 4} y={H - PAD.b + 16} fontSize="11" style={{ fill: "var(--muted)" }}>R{r.round + 1}</text>
                 </g>
               );
             })}
             {[0, 50, 100].map((v) => (
               <g key={v}>
-                <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="rgba(255,220,170,.08)" />
-                <text x={PAD.l - 8} y={y(v) + 4} fontSize="11" textAnchor="end" fill="#bfa892">{v}%</text>
+                <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="rgba(20,26,46,.08)" />
+                <text x={PAD.l - 8} y={y(v) + 4} fontSize="11" textAnchor="end" style={{ fill: "var(--muted)" }}>{v}%</text>
               </g>
             ))}
-            <text x={PAD.l} y={H - 6} fontSize="11" fill="#bfa892">joins &amp; vouches</text>
+            <text x={PAD.l} y={H - 6} fontSize="11" style={{ fill: "var(--muted)" }}>joins &amp; vouches</text>
             {data.members.map((w) => (
               <path key={w} d={path(w)} fill="none" stroke={color(w)} strokeWidth="2" strokeLinejoin="round" />
             ))}
             {defaults.map(({ p, i }) =>
               data.members.filter((w) => p.values[w] === 0).slice(0, 1).map((w) => (
                 <g key={i + w}>
-                  <circle cx={x(i)} cy={y(0)} r="5" fill={color(w)} stroke="#241713" strokeWidth="2" />
-                  <text x={x(i) + 8} y={y(0) - 8} fontSize="11.5" fontWeight="700" fill="#f7ece0">{p.label.split(":")[0]}</text>
+                  <circle cx={x(i)} cy={y(0)} r="5" fill={color(w)} stroke="#fffaf2" strokeWidth="2" />
+                  <text x={x(i) + 8} y={y(0) - 8} fontSize="11.5" fontWeight="700" style={{ fill: "var(--text)" }}>{p.label.split(":")[0]}</text>
                 </g>
               ))
             )}
             {ends.map((e) => (
               <g key={e.w}>
-                <circle cx={x(n - 1)} cy={y(e.v)} r="4" fill={color(e.w)} stroke="#241713" strokeWidth="2" />
-                <text x={x(n - 1) + 9} y={e.yy + 4} fontSize="11.5" fill="#f7ece0">{nameOf(state, e.w)} {Math.round(e.v)}%</text>
+                <circle cx={x(n - 1)} cy={y(e.v)} r="4" fill={color(e.w)} stroke="#fffaf2" strokeWidth="2" />
+                <text x={x(n - 1) + 9} y={e.yy + 4} fontSize="11.5" style={{ fill: "var(--text)" }}>{nameOf(state, e.w)} {Math.round(e.v)}%</text>
               </g>
             ))}
-            {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="rgba(255,236,210,.5)" />}
+            {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="rgba(20,26,46,.4)" />}
             {hover !== null &&
-              data.members.map((w) => (hp!.values[w] === undefined ? null : <circle key={w} cx={x(hover)} cy={y(hp!.values[w])} r="4" fill={color(w)} stroke="#241713" strokeWidth="2" />))}
+              data.members.map((w) => (hp!.values[w] === undefined ? null : <circle key={w} cx={x(hover)} cy={y(hp!.values[w])} r="4" fill={color(w)} stroke="#fffaf2" strokeWidth="2" />))}
           </svg>
           {hp && (
             <div className="chart-tip" style={{ left: `${(x(hover!) / W) * 100}%` }}>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./Bits";
 import { Bell } from "./Bell";
 import { GuestChip } from "./GuestChip";
@@ -10,53 +10,140 @@ import { Support } from "./Support";
 
 const WalletMultiButton = dynamic(async () => (await import("@solana/wallet-adapter-react-ui")).WalletMultiButton, { ssr: false });
 
-const NAV = [
-  { href: "/", label: "How it works" },
-  { href: "/circles", label: "Circles" },
-  { href: "/discover", label: "Trusted members" },
-  { href: "/demo", label: "Live demo" },
-  { href: "/profile", label: "Reputation" },
-  { href: "/insure", label: "Risk desk" },
-  { href: "/agents", label: "Agents" },
+// Line icons, 24×24, stroke = currentColor.
+const I: Record<string, ReactNode> = {
+  home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
+  circles: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="4" r="1.8" />
+      <circle cx="19.6" cy="14.5" r="1.8" />
+      <circle cx="4.4" cy="14.5" r="1.8" />
+    </>
+  ),
+  demo: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8.5 5.5 3.5-5.5 3.5z" />
+    </>
+  ),
+  members: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+      <path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.3c1.6.6 2.7 2.2 3 4.7" />
+    </>
+  ),
+  rep: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="m8.8 13.4-1.6 7.1 4.8-2.6 4.8 2.6-1.6-7.1" />
+    </>
+  ),
+  risk: <path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z M9 12l2.2 2.2L15.5 10" />,
+  agents: (
+    <>
+      <rect x="5" y="8" width="14" height="11" rx="3" />
+      <path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9.5 16.2h5" />
+      <circle cx="12" cy="3.8" r="1" />
+    </>
+  ),
+};
+
+const GROUPS = [
+  {
+    label: "Save together",
+    items: [
+      { href: "/", label: "How it works", icon: "home" },
+      { href: "/circles", label: "Circles", icon: "circles" },
+      { href: "/demo", label: "Live demo", icon: "demo" },
+    ],
+  },
+  {
+    label: "Trust",
+    items: [
+      { href: "/discover", label: "Trusted members", icon: "members" },
+      { href: "/profile", label: "Reputation", icon: "rep" },
+      { href: "/insure", label: "Risk desk", icon: "risk" },
+    ],
+  },
+  { label: "Autonomous", items: [{ href: "/agents", label: "Agents", icon: "agents" }] },
 ];
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const on = (h: string) => (h === "/" ? path === "/" : path.startsWith(h) || (h === "/circles" && path.startsWith("/circle/")));
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const on = (h: string) => (h === "/" ? path === "/" : path.startsWith(h) || (h === "/circles" && (path.startsWith("/circle/") || path.startsWith("/join/"))));
   return (
-    <>
+    <div className={`app ${open ? "side-open" : ""}`}>
       <div className="sky" aria-hidden>
-        <span className="blob b1" />
-        <span className="blob b2" />
-        <span className="blob b3" />
-        <span className="stars" />
-        <span className="grain" />
+        <svg className="sky-lines" viewBox="0 0 1440 900" preserveAspectRatio="none">
+          <path d="M-40 640 C 280 520, 520 760, 860 610 S 1320 470, 1500 560" />
+          <path d="M-40 700 C 320 600, 560 820, 900 670 S 1340 540, 1500 630" />
+        </svg>
       </div>
-      <header className="top">
+      <aside className="side">
         <Link href="/" className="brand">
-          <Logo /> Kefil
+          <span className="brand-mark">
+            <Logo />
+          </span>
+          <span>
+            Kefil
+            <small>Trust, priced</small>
+          </span>
         </Link>
-        <nav className="nav">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={on(n.href) ? "on" : ""}>
-              {n.label}
-            </Link>
+        <nav className="side-nav">
+          {GROUPS.map((g) => (
+            <div key={g.label} className="nav-group">
+              <div className="nav-label">{g.label}</div>
+              {g.items.map((n) => (
+                <Link key={n.href} href={n.href} className={on(n.href) ? "on" : ""}>
+                  <svg viewBox="0 0 24 24" aria-hidden>
+                    {I[n.icon]}
+                  </svg>
+                  {n.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="top-actions">
-          <Bell />
-          <GuestChip />
-          <span className="chip gold" title="Every transaction runs on Solana devnet">Devnet</span>
-          <WalletMultiButton />
+        <div className="side-foot">
+          <div className="script">
+            Stronger together <span aria-hidden>♥</span>
+          </div>
+          <p>Solana devnet · test money (tUSDC), no real value</p>
         </div>
-      </header>
-      <main className="page" key={path}>
-        {children}
-      </main>
-      <footer className="foot">
-        Kefil · rotating savings circles with a trust market on every member · Solana devnet · mock USDC (tUSDC), no real money
-      </footer>
+      </aside>
+      {open && <div className="side-scrim" onClick={() => setOpen(false)} aria-hidden />}
+      <div className="main">
+        <header className="top">
+          <button className="burger" aria-label="Open menu" onClick={() => setOpen(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <Link href="/" className="brand mobile-brand">
+            <span className="brand-mark">
+              <Logo />
+            </span>
+            Kefil
+          </Link>
+          <div className="top-actions">
+            <Bell />
+            <GuestChip />
+            <span className="chip devnet" title="Every transaction runs on Solana devnet">
+              <i /> Devnet
+            </span>
+            <WalletMultiButton />
+          </div>
+        </header>
+        <main className="page" key={path}>
+          {children}
+        </main>
+        <footer className="foot">Kefil · rotating savings circles with a trust market on every member · Solana devnet · mock USDC (tUSDC), no real money</footer>
+      </div>
       <Support />
-    </>
+    </div>
   );
 }
