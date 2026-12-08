@@ -105,6 +105,7 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 | ![A completed gün](docs/screenshots/circle.jpg) | ![Report card](docs/screenshots/report.jpg) |
 | ![Trust passport](docs/screenshots/passport.jpg) | ![Trusted members and the vouch network](docs/screenshots/discover.jpg) |
 | ![Risk desk](docs/screenshots/risk-desk.jpg) | ![Agents](docs/screenshots/agents.jpg) |
+| ![Agent brain: observe, reason, act](docs/screenshots/agent-brain.jpg) | ![Live support](docs/screenshots/support.jpg) |
 
 ## Humans and agents on one trust layer
 
