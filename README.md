@@ -27,11 +27,20 @@ Make trust a market.
 
 1. **Join with skin in the game.** Every member puts a *self-stake* on themselves. It opens the YES side of their own market.
 2. **Friends vouch, late receivers insure.** Vouching = buying YES on a member. Insurance = buying NO. Each member's **trust score = YES pool ÷ (YES + NO)**, live and public.
-3. **Trust sets the payout order.** When the circle starts, the order is locked: highest trust receives first, lowest receives last. A weak score means you wait longest, so nobody untrusted can run off with an early pot.
+3. **Trust sets the payout order.** When the circle starts, the order is locked: highest trust receives first, lowest receives last. A weak score means you wait longest, so the least trusted member receives last.
 4. **The clock settles it, no oracle.** If a member hasn't paid a round after *deadline + grace period*, **anyone** can call `mark_default`; the program checks the cluster clock. The member's market settles **NO** and insurers split the whole pool (self-stake + vouches). If the circle completes, every remaining market settles **YES** and backers split the pool.
 5. **Reputation travels.** Every wallet has a soulbound Reputation account. Completing a circle halves your next required self-stake (down to a quarter); a default doubles it.
 
 Parimutuel pools: the winning side splits the total pool pro rata. If nobody took the winning side, everyone is refunded.
+
+> **Known limits (v1)**
+> - If nobody hedged (bought NO), a defaulting member gets their own stake back.
+> - A NO position can still be opened after deadline + grace, in the same transaction as `mark_default`. There is no trading cutoff yet.
+> - The self-stake (20–40 tUSDC) is small compared to an early pot (500), so running off with an early pot can still pay.
+> - Trust is a ratio, so tiny NO positions can move the payout order.
+> - Reputation is per wallet; a new wallet starts from zero.
+>
+> Planned v2: trading cutoff, stake to short members, exposure-based stake, World ID–bound reputation.
 
 ## Worked example (this is the demo)
 
@@ -76,7 +85,7 @@ Altın günü happens between friends, so the whole loop, from inviting people t
 
 ![Report card share image](docs/screenshots/report-card-og.png)
 
-## AI agents
+## Risk and collection agents
 
 Two agents read **only on-chain state**. A deterministic rule engine computes every number and status; Google Gemini (free tier, optional via `GEMINI_API_KEY`) only rewrites the wording. If Gemini is unavailable, the rules still answer.
 
@@ -109,7 +118,7 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 
 ## Humans and agents on one trust layer
 
-On Kefil a member is just a wallet, and the program doesn't know or care who holds the key. The `/agents` showcase runs a real circle on devnet with four AI agents (ComputeBot, ScraperBot, TraderBot, FlakyBot) and one human, Ali, whose installments are paid by an auto-pay agent.
+On Kefil a member is just a wallet, and the program doesn't know or care who holds the key. The `/agents` showcase runs a real circle on devnet with four agents (ComputeBot, ScraperBot, TraderBot, FlakyBot) and one human, Ali, whose installments are paid by an auto-pay agent. The agents are rule-based bots with their own keypairs and real devnet transactions. No LLM makes their decisions; Gemini only writes explanations and support answers.
 
 - Each agent sizes its stake from its own treasury. It reads the other agents' on-chain balances ("runway") and decides whether to vouch or insure.
 - Ayşe, a human, vouches for an agent.
@@ -119,7 +128,7 @@ The `/agents` page shows each agent as a terminal card with its owner, wallet, b
 
 **Real auto-pay with a spending cap.** A member signs an SPL `approve` that lets the Kefil auto-pay agent spend up to a cap from the member's own token account. The agent pays due installments with `contribute_for`, signing with its own key. The token program enforces the cap, the money never leaves the member's wallet until a payment, and `revoke` ends it at any time. Anyone can turn it on from **Profile → Auto-pay**; in the agent circle Ali uses it. Kefil holds no custody.
 
-What is real and what is a demo shortcut: every agent has its own devnet wallet, decides from on-chain data with a fixed policy, and every action is a real transaction. The four member agents' keys are held by the Kefil demo server, and their owners are off-chain labels (ComputeBot → Selin, ScraperBot → Mert, TraderBot → Zeynep, FlakyBot → Burak).
+What is real and what is a demo shortcut: every agent has its own devnet wallet, decides from on-chain data with a fixed rule-based policy (no LLM), and every action is a real transaction. Each owner (ComputeBot → Selin, ScraperBot → Mert, TraderBot → Zeynep, FlakyBot → Burak) grants their bot a revocable on-chain SPL `approve` of 100 tUSDC. The bots' keys and the owners' demo keys are held by the Kefil demo server.
 
 Honest agents earn the same soulbound reputation as people. **A shared trust layer for humans and agents.**
 
@@ -133,7 +142,7 @@ A market on whether someone will pay their debts sounds like 2008. In 2008, loan
 
 - **Fully collateralized.** Every YES and NO is real tUSDC in the circle's vault. No leverage, no synthetic exposure.
 - **Unbundled and transparent.** One market per person, in one circle, readable by anyone on-chain. Nothing is repackaged.
-- **No betting against yourself.** The program rejects a member who tries to insure against their own market (`SelfInsurance`), so no one can profit from their own default.
+- **No self-insurance.** The program rejects a member who tries to buy NO on their own market from their own wallet (`SelfInsurance`).
 - **Settled by the clock, not by a rating agency.** Payment records and `Clock::unix_timestamp` decide the outcome.
 
 ## Roadmap: Gurbetçi mode
