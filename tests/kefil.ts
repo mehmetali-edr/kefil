@@ -1,7 +1,7 @@
 import anchorPkg from "@anchor-lang/core";
 const anchor: any = anchorPkg;
 const BN = anchor.BN;
-import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, approve, revoke, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { expect } from "chai";
 
@@ -17,8 +17,12 @@ describe("kefil", () => {
   const names = ["ali", "ayse", "can", "deniz", "ece"];
   const people = names.map(() => Keypair.generate());
   const [ali, ayse, can, deniz, ece] = people;
+  const autopay = Keypair.generate(); // Ali's auto-pay agent
+  const stranger = Keypair.generate();
   const atas: Record<string, PublicKey> = {};
   let mint: PublicKey;
+  const TREASURY = new PublicKey("79EQezEMt97EfMjMbfguBhWCiNUdbZYWoSWuerk592ps");
+  let treasuryToken: PublicKey;
 
   const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, program.programId)[0];
   const circlePda = (id: number) => pda([Buffer.from("circle"), new BN(id).toArrayLike(Buffer, "le", 8)]);
@@ -52,6 +56,12 @@ describe("kefil", () => {
       atas[k.publicKey.toBase58()] = a.address;
       await mintTo(conn, admin, mint, a.address, admin, 2000e6);
     }
+    treasuryToken = (await getOrCreateAssociatedTokenAccount(conn, admin, mint, TREASURY)).address;
+    const t2 = new Transaction();
+    for (const k of [autopay, stranger]) t2.add(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: k.publicKey, lamports: 1e8 }));
+    await provider.sendAndConfirm(t2);
+    // Ali lets his auto-pay agent spend up to 150 tUSDC from his own account. He keeps custody and can revoke.
+    await approve(conn, admin, atas[ali.publicKey.toBase58()], autopay.publicKey, ali, 150e6);
   });
 
   it("creates a circle: 100 USDC, 5 members, 3s rounds, 1s grace, 20 stake", async () => {
@@ -107,6 +117,7 @@ describe("kefil", () => {
     await trade(ece, deniz, 15, true);
     await trade(ece, can, 30, false); // Ece insures against Can
     await trade(deniz, can, 10, false);
+    await expectErr(trade(can, can, 5, false), "SelfInsurance"); // no protection on your own default
     const m = await program.account.market.fetch(marketPda(circle, can.publicKey));
     expect(m.noPool.toNumber()).to.eq(40e6);
   });
@@ -140,7 +151,7 @@ describe("kefil", () => {
     await expectErr(payout(ayse), "WrongRecipient");
     const before = await bal(ali);
     await payout(ali);
-    expect((await bal(ali)) - before).to.eq(500);
+    expect((await bal(ali)) - before).to.be.closeTo(500, 1e-6);
   });
 
   it("round 2: Can misses, cannot be marked early, then defaults", async () => {
@@ -157,7 +168,7 @@ describe("kefil", () => {
     expect(m.outcome).to.eq(2);
     const before = await bal(ayse);
     await payout(ayse);
-    expect((await bal(ayse)) - before).to.eq(400);
+    expect((await bal(ayse)) - before).to.be.closeTo(400, 1e-6);
   });
 
   it("insurers split Can's whole pool; Can's vouchers lose", async () => {
@@ -165,29 +176,53 @@ describe("kefil", () => {
     const claim = (k: Keypair) =>
       program.methods
         .claim()
-        .accounts({ owner: k.publicKey, circle, market: mk, position: positionPda(mk, k.publicKey), mint, vault, ownerToken: atas[k.publicKey.toBase58()], tokenProgram: TOKEN_PROGRAM_ID })
+        .accounts({ owner: k.publicKey, circle, market: mk, position: positionPda(mk, k.publicKey), mint, vault, ownerToken: atas[k.publicKey.toBase58()], treasuryToken, tokenProgram: TOKEN_PROGRAM_ID })
         .signers([k])
         .rpc();
     const e0 = await bal(ece);
     const d0 = await bal(deniz);
     await claim(ece);
     await claim(deniz);
-    // pool 60: Ece 30/40 -> 45, Deniz 10/40 -> 15
-    expect((await bal(ece)) - e0).to.eq(45);
-    expect((await bal(deniz)) - d0).to.eq(15);
+    // pool 60: Ece 30/40 -> 45, Deniz 10/40 -> 15, minus 1% of the winnings (15 and 5)
+    expect((await bal(ece)) - e0).to.be.closeTo(44.85, 1e-6);
+    expect((await bal(deniz)) - d0).to.be.closeTo(14.95, 1e-6);
+    expect(Number((await getAccount(conn, treasuryToken)).amount) / 1e6).to.be.closeTo(0.2, 1e-6);
     await expectErr(claim(ece), "AlreadyClaimed");
     const c0 = await bal(can);
     await claim(can); // only YES; loses
-    expect((await bal(can)) - c0).to.eq(0);
+    expect((await bal(can)) - c0).to.be.closeTo(0, 1e-6);
   });
 
-  it("rounds 3-4 pay Deniz and Ece; Can's round is skipped and the circle completes", async () => {
-    for (const r of [deniz, ece]) {
-      for (const k of [ali, ayse, deniz, ece]) await contribute(k);
-      const before = await bal(r);
-      await payout(r);
-      expect((await bal(r)) - before).to.eq(400);
-    }
+  const contributeFor = (delegate: Keypair, member: Keypair) =>
+    program.methods
+      .contributeFor()
+      .accounts({ delegate: delegate.publicKey, member: member.publicKey, circle, market: marketPda(circle, member.publicKey), mint, vault, memberToken: atas[member.publicKey.toBase58()], tokenProgram: TOKEN_PROGRAM_ID })
+      .signers([delegate])
+      .rpc();
+
+  it("round 3: Ali's auto-pay agent pays for him under a capped SPL allowance", async () => {
+    const aliAta = atas[ali.publicKey.toBase58()];
+    await expectErr(contributeFor(stranger, ali), "Error"); // no allowance: the token program refuses
+    const before = await bal(ali);
+    await contributeFor(autopay, ali);
+    expect(before - (await bal(ali))).to.be.closeTo(100, 1e-6);
+    const m = await program.account.market.fetch(marketPda(circle, ali.publicKey));
+    expect(m.paidMask & (1 << 2)).to.not.eq(0); // credited to Ali's market
+    expect(Number((await getAccount(conn, aliAta)).delegatedAmount)).to.eq(50e6);
+    await expectErr(contributeFor(autopay, ali), "AlreadyPaid");
+    for (const k of [ayse, deniz, ece]) await contribute(k);
+    const d0 = await bal(deniz);
+    await payout(deniz);
+    expect((await bal(deniz)) - d0).to.be.closeTo(400, 1e-6);
+  });
+
+  it("round 4: Ali revokes, the agent can no longer pay; Ece receives; the circle completes", async () => {
+    await revoke(conn, admin, atas[ali.publicKey.toBase58()], ali);
+    await expectErr(contributeFor(autopay, ali), "Error");
+    for (const k of [ali, ayse, deniz, ece]) await contribute(k);
+    const e0 = await bal(ece);
+    await payout(ece);
+    expect((await bal(ece)) - e0).to.be.closeTo(400, 1e-6);
     const c = await program.account.circle.fetch(circle);
     expect(c.state).to.eq(2);
   });
@@ -205,10 +240,10 @@ describe("kefil", () => {
     const before = await bal(ali);
     await program.methods
       .claim()
-      .accounts({ owner: ali.publicKey, circle, market: mk, position: positionPda(mk, ali.publicKey), mint, vault, ownerToken: atas[ali.publicKey.toBase58()], tokenProgram: TOKEN_PROGRAM_ID })
+      .accounts({ owner: ali.publicKey, circle, market: mk, position: positionPda(mk, ali.publicKey), mint, vault, ownerToken: atas[ali.publicKey.toBase58()], treasuryToken, tokenProgram: TOKEN_PROGRAM_ID })
       .signers([ali])
       .rpc();
-    expect((await bal(ali)) - before).to.eq(40);
+    expect((await bal(ali)) - before).to.be.closeTo(40, 1e-6);
   });
 
   it("reputation lowers the next self-stake; a default doubles it", async () => {

@@ -20,3 +20,4 @@ demo-check.log
 
 .vercel
 .env*
+backup/

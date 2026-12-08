@@ -21,6 +21,7 @@ import {
   reputationPda,
   toUnits,
   vaultPda,
+  TREASURY,
   type ChainState,
   type CircleView,
   type MarketView,
@@ -262,6 +263,14 @@ export const ix = {
       .accounts({ member: kp.publicKey, circle, market: marketPda(circle, kp.publicKey), mint: MINT, vault: vaultPda(circle), memberToken: ata(kp.publicKey), tokenProgram: TOKEN_PROGRAM_ID })
       .instruction();
   },
+  /** A delegate (auto-pay agent) pays a member's installment under the member's SPL allowance. */
+  async contributeFor(delegate: Keypair, member: PublicKey, c: CircleView) {
+    const circle = new PublicKey(c.pda);
+    return programAs(delegate)
+      .methods.contributeFor()
+      .accounts({ delegate: delegate.publicKey, member, circle, market: marketPda(circle, member), mint: MINT, vault: vaultPda(circle), memberToken: ata(member), tokenProgram: TOKEN_PROGRAM_ID })
+      .instruction();
+  },
   async markDefault(caller: Keypair, c: CircleView, member: string) {
     const circle = new PublicKey(c.pda);
     return programAs(caller)
@@ -305,6 +314,7 @@ export const ix = {
         mint: MINT,
         vault: vaultPda(circle),
         ownerToken: ata(kp.publicKey),
+        treasuryToken: ata(TREASURY),
         tokenProgram: TOKEN_PROGRAM_ID,
       })
       .instruction();

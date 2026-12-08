@@ -28,6 +28,11 @@ pub const OUTCOME_OPEN: u8 = 0;
 pub const OUTCOME_YES: u8 = 1;
 pub const OUTCOME_NO: u8 = 2;
 
+/// Platform fee on market winnings (not on returned principal, not on the
+/// gün itself): 100 bps = 1%, paid to the Kefil treasury.
+pub const FEE_BPS: u64 = 100;
+pub const TREASURY: Pubkey = pubkey!("79EQezEMt97EfMjMbfguBhWCiNUdbZYWoSWuerk592ps");
+
 #[program]
 pub mod kefil {
     use super::*;
@@ -174,6 +179,34 @@ pub mod kefil {
         Ok(())
     }
 
+    /// A delegate (e.g. the member's auto-pay agent) pays this round's
+    /// contribution from the member's own token account, using an SPL
+    /// allowance the member granted with `approve`. The token program enforces
+    /// the cap and the member can revoke at any time. The payment is credited
+    /// to the member's market exactly like `contribute`.
+    pub fn contribute_for(ctx: Context<ContributeFor>) -> Result<()> {
+        let c = &mut ctx.accounts.circle;
+        require!(c.state == STATE_ACTIVE, KefilError::NotActive);
+        let m = &mut ctx.accounts.market;
+        require!(!m.defaulted, KefilError::Defaulted);
+        let bit = 1u16 << c.current_round;
+        require!(m.paid_mask & bit == 0, KefilError::AlreadyPaid);
+        let now = Clock::get()?.unix_timestamp;
+        require!(now <= c.round_started_at + c.round_secs + c.grace_secs, KefilError::RoundClosed);
+
+        transfer_in(
+            &ctx.accounts.token_program,
+            &ctx.accounts.member_token,
+            &ctx.accounts.mint,
+            &ctx.accounts.vault,
+            &ctx.accounts.delegate,
+            c.contribution,
+        )?;
+        m.paid_mask |= bit;
+        c.pot = c.pot.checked_add(c.contribution).ok_or(KefilError::Overflow)?;
+        Ok(())
+    }
+
     /// Anyone can flag a member who has not paid the current round after
     /// deadline + grace. No oracle: the chain clock is the judge.
     pub fn mark_default(ctx: Context<MarkDefault>) -> Result<()> {
@@ -268,11 +301,27 @@ pub mod kefil {
         } else {
             ((mine as u128) * total / (side as u128)) as u64
         };
+        // 1% of the winnings (what the winning side gets on top of its own stake)
+        let mut fee: u64 = 0;
+        if side != 0 && amount > mine {
+            fee = ((amount - mine) as u128 * FEE_BPS as u128 / 10_000) as u64;
+            amount -= fee;
+        }
         if p.owner == m.member {
             amount = amount.checked_add(m.refund).ok_or(KefilError::Overflow)?;
             m.refund = 0;
         }
         p.claimed = true;
+        if fee > 0 {
+            transfer_out(
+                &ctx.accounts.circle,
+                &ctx.accounts.token_program,
+                &ctx.accounts.vault,
+                &ctx.accounts.mint,
+                &ctx.accounts.treasury_token,
+                fee,
+            )?;
+        }
         if amount > 0 {
             transfer_out(
                 &ctx.accounts.circle,
@@ -312,6 +361,8 @@ fn trade(ctx: Context<Trade>, amount: u64, yes: bool) -> Result<()> {
     require!(c.state != STATE_COMPLETED, KefilError::MarketClosed);
     let m = &mut ctx.accounts.market;
     require!(m.outcome == OUTCOME_OPEN && !m.defaulted, KefilError::MarketClosed);
+    // No buying protection on your own default (the moral hazard behind 2008's CDS mess).
+    require!(yes || ctx.accounts.trader.key() != m.member, KefilError::SelfInsurance);
     transfer_in(
         &ctx.accounts.token_program,
         &ctx.accounts.trader_token,
@@ -599,6 +650,28 @@ pub struct Contribute<'info> {
 }
 
 #[derive(Accounts)]
+pub struct ContributeFor<'info> {
+    /// Spends from member_token under the member's SPL allowance.
+    pub delegate: Signer<'info>,
+    /// CHECK: the member being paid for. Bound to the market (has_one + seeds)
+    /// and must own member_token; it does not sign.
+    pub member: UncheckedAccount<'info>,
+    #[account(mut, has_one = mint, has_one = vault)]
+    pub circle: Box<Account<'info, Circle>>,
+    #[account(
+        mut, has_one = circle, has_one = member,
+        seeds = [b"market", circle.key().as_ref(), member.key().as_ref()], bump = market.bump
+    )]
+    pub market: Box<Account<'info, Market>>,
+    pub mint: Box<InterfaceAccount<'info, Mint>>,
+    #[account(mut)]
+    pub vault: Box<InterfaceAccount<'info, TokenAccount>>,
+    #[account(mut, token::mint = mint, token::authority = member)]
+    pub member_token: Box<InterfaceAccount<'info, TokenAccount>>,
+    pub token_program: Interface<'info, TokenInterface>,
+}
+
+#[derive(Accounts)]
 pub struct MarkDefault<'info> {
     pub caller: Signer<'info>,
     #[account(mut)]
@@ -647,6 +720,9 @@ pub struct Claim<'info> {
     pub vault: Box<InterfaceAccount<'info, TokenAccount>>,
     #[account(mut, token::mint = mint, token::authority = owner)]
     pub owner_token: Box<InterfaceAccount<'info, TokenAccount>>,
+    /// The Kefil treasury's token account (receives the 1% fee on winnings).
+    #[account(mut, token::mint = mint, constraint = treasury_token.owner == TREASURY @ KefilError::BadTreasury)]
+    pub treasury_token: Box<InterfaceAccount<'info, TokenAccount>>,
     pub token_program: Interface<'info, TokenInterface>,
 }
 
@@ -698,4 +774,8 @@ pub enum KefilError {
     MarketClosed,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("A member cannot insure against their own default")]
+    SelfInsurance,
+    #[msg("Fees go to the Kefil treasury token account")]
+    BadTreasury,
 }

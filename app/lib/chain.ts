@@ -5,6 +5,9 @@ import idl from "./idl/kefil.json";
 import cfg from "./chain-config.json";
 
 export const PROGRAM_ID = new PublicKey(idl.address);
+/** Kefil treasury: receives the 1% platform fee on trust-market winnings. */
+export const TREASURY = new PublicKey("79EQezEMt97EfMjMbfguBhWCiNUdbZYWoSWuerk592ps");
+export const FEE_BPS = 100;
 export const MINT = new PublicKey(cfg.mint);
 export const DECIMALS = 6;
 export const RPC = process.env.NEXT_PUBLIC_KEFIL_RPC || cfg.rpc;

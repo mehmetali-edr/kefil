@@ -92,6 +92,13 @@
           "writable": true
         },
         {
+          "name": "treasury_token",
+          "docs": [
+            "The Kefil treasury's token account (receives the 1% fee on winnings)."
+          ],
+          "writable": true
+        },
+        {
           "name": "token_program"
         }
       ],
@@ -116,6 +123,99 @@
         {
           "name": "member",
           "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "circle",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "circle"
+              },
+              {
+                "kind": "account",
+                "path": "member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "circle"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "circle"
+          ]
+        },
+        {
+          "name": "member_token",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "contribute_for",
+      "docs": [
+        "A delegate (e.g. the member's auto-pay agent) pays this round's",
+        "contribution from the member's own token account, using an SPL",
+        "allowance the member granted with `approve`. The token program enforces",
+        "the cap and the member can revoke at any time. The payment is credited",
+        "to the member's market exactly like `contribute`."
+      ],
+      "discriminator": [
+        176,
+        243,
+        142,
+        195,
+        157,
+        108,
+        99,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "delegate",
+          "docs": [
+            "Spends from member_token under the member's SPL allowance."
+          ],
+          "signer": true
+        },
+        {
+          "name": "member",
+          "docs": [
+            "and must own member_token; it does not sign."
+          ],
           "relations": [
             "market"
           ]
@@ -957,6 +1057,16 @@
       "code": 6022,
       "name": "Overflow",
       "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6023,
+      "name": "SelfInsurance",
+      "msg": "A member cannot insure against their own default"
+    },
+    {
+      "code": 6024,
+      "name": "BadTreasury",
+      "msg": "Fees go to the Kefil treasury token account"
     }
   ],
   "types": [
