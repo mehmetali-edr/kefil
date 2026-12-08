@@ -51,7 +51,8 @@ export function Bell() {
   return (
     <div className="bell" ref={box}>
       <button className="btn ghost sm bell-btn" onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} new` : ""}`}>
-        🔔{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
+        <svg viewBox="0 0 24 24" aria-hidden className="bell-ic-svg"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>
+        {unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
         <div className="bell-pop card">

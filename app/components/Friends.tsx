@@ -404,38 +404,6 @@ function MedalArt({ kind }: { kind: "crown" | "gold" | "silver" }) {
 }
 
 function Figurines() {
-  return (
-    <svg className="rp-figs" viewBox="0 0 220 170" aria-hidden>
-      <defs>
-        <linearGradient id="rp-fig" x1="0" x2="1">
-          <stop offset="0" stopColor="#a8701f" />
-          <stop offset=".45" stopColor="#f4d488" />
-          <stop offset="1" stopColor="#9b6a1d" />
-        </linearGradient>
-        <linearGradient id="rp-ped" x1="0" x2="1">
-          <stop offset="0" stopColor="#e9dcc3" />
-          <stop offset=".5" stopColor="#fffaf2" />
-          <stop offset="1" stopColor="#dccdb0" />
-        </linearGradient>
-        <radialGradient id="rp-figglow">
-          <stop offset="0" stopColor="#f3d48e" stopOpacity=".55" />
-          <stop offset="1" stopColor="#f3d48e" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="110" cy="80" rx="100" ry="70" fill="url(#rp-figglow)" />
-      <rect x="30" y="132" width="160" height="22" fill="url(#rp-ped)" />
-      <ellipse cx="110" cy="154" rx="80" ry="10" fill="#d6c4a0" />
-      <ellipse cx="110" cy="132" rx="80" ry="12" fill="#fffaf2" stroke="#e2c27d" />
-      {[
-        [68, 0.95],
-        [152, 0.95],
-        [110, 1.15],
-      ].map(([x, k], i) => (
-        <g key={i} transform={`translate(${x} 130) scale(${k})`}>
-          <circle cx="0" cy="-74" r="13" fill="url(#rp-fig)" />
-          <path d="M-22 0c0-30 8-50 22-50s22 20 22 50z" fill="url(#rp-fig)" />
-        </g>
-      ))}
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/art/figurines.webp" alt="" aria-hidden className="rp-figs rp-art-img" width={270} height={170} decoding="async" />;
 }

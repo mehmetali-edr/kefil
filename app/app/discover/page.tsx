@@ -1,12 +1,10 @@
 "use client";
+import { useSearch } from "@/lib/search";
 import Link from "next/link";
 import { useChain } from "@/lib/useChain";
 import { Avatar, KindTag } from "@/components/Bits";
 import { InviteButton, RisingChip, ScoreRing, useDiscover } from "@/components/Discover";
-import { useEffect, useState } from "react";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { useActor } from "@/lib/actor";
-import { MINT, connection } from "@/lib/chain";
 import TrustNetwork from "./TrustNetwork";
 import "./discover.css";
 
@@ -16,47 +14,14 @@ export default function DiscoverPage() {
   const d = useDiscover(undefined, version);
   const { actor } = useActor();
   const me = actor?.publicKey.toBase58();
-  const [q, setQ] = useState("");
-  const [bal, setBal] = useState<{ usdc: number; sol: number } | null>(null);
-  useEffect(() => {
-    if (!actor) return;
-    const conn = connection();
-    let live = true;
-    Promise.all([
-      conn.getTokenAccountBalance(getAssociatedTokenAddressSync(MINT, actor.publicKey)).then((r) => r.value.uiAmount ?? 0).catch(() => 0),
-      conn.getBalance(actor.publicKey).then((l) => l / 1e9).catch(() => 0),
-    ]).then(([usdc, sol]) => live && setBal({ usdc, sol }));
-    return () => {
-      live = false;
-    };
-  }, [actor]);
+  const [q] = useSearch();
   const term = q.trim().toLowerCase();
   const ranking = d?.ranking.filter((r) => !term || r.name.toLowerCase().includes(term));
   const name = (id: number) => state?.circles.find((c) => c.id === id)?.name ?? `#${id}`;
 
   return (
     <div className="tn">
-      <div className="tn-topbar">
-        <label className="tn-search">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-          <input placeholder="Search members…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        {actor && bal && (
-          <Link href="/profile" className="tn-wallet" title={me}>
-            <span className="tn-solcoin sm" aria-hidden>
-              <i />
-              <i />
-              <i />
-            </span>
-            <b>{bal.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} tUSDC</b>
-            <span>{bal.sol.toFixed(2)} SOL</span>
-          </Link>
-        )}
-      </div>
-      {state ? <TrustNetwork state={state} me={me} q={q} /> : <div className="empty">Reading the trust network from devnet…</div>}
+{state ? <TrustNetwork state={state} me={me} q={q} /> : <div className="empty">Reading the trust network from devnet…</div>}
       <div className="tn-rank-head">
         <h2>Ranked members</h2>
         <p>

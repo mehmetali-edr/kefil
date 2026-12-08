@@ -1,4 +1,5 @@
 "use client";
+import { useSearch } from "@/lib/search";
 // Outside risk desk: wallets that are NOT in a circle can still price its members.
 // Insure (NO) = cover that pays out if the member defaults.
 // Underwrite (YES) = back the member; if they pay every round you earn the
@@ -19,7 +20,7 @@ export default function InsurePage() {
   const [who, setWho] = useState("Mert");
   const [amt, setAmt] = useState(10);
   const [busy, setBusy] = useState("");
-  const [q, setQ] = useState("");
+  const [q] = useSearch();
   const [all, setAll] = useState(false);
   const [toast, setToast] = useState<{ text: string; sig?: string; err?: boolean } | null>(null);
   const wallet = state ? Object.entries(state.people).find(([, n]) => n === who)?.[0] : undefined;
@@ -46,17 +47,7 @@ export default function InsurePage() {
 
   return (
     <div className="rk">
-      <div className="rk-topbar">
-        <label className="rk-search">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-          <input placeholder="Search members or circles…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-      </div>
-
-      <section className="rk-hero">
+<section className="rk-hero">
         <div className="rk-hero-copy">
           <div className="rk-eyebrow">
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -311,65 +302,8 @@ function BotFace() {
 function ShieldArt() {
   return (
     <div className="rk-art" aria-hidden>
-      <svg viewBox="0 0 320 260">
-        <defs>
-          <linearGradient id="rk-sh" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fff3cf" />
-            <stop offset=".35" stopColor="#f0c86f" />
-            <stop offset=".7" stopColor="#c48a2c" />
-            <stop offset="1" stopColor="#8f5d16" />
-          </linearGradient>
-          <linearGradient id="rk-sh2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1d2645" />
-            <stop offset="1" stopColor="#10152a" />
-          </linearGradient>
-          <linearGradient id="rk-plat" x1="0" x2="1">
-            <stop offset="0" stopColor="#a8701f" />
-            <stop offset=".5" stopColor="#f4d488" />
-            <stop offset="1" stopColor="#9b6a1d" />
-          </linearGradient>
-          <radialGradient id="rk-glow">
-            <stop offset="0" stopColor="#f3d48e" stopOpacity=".7" />
-            <stop offset="1" stopColor="#f3d48e" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="rk-coin" cx=".35" cy=".3" r=".9">
-            <stop offset="0" stopColor="#fff6d8" />
-            <stop offset=".5" stopColor="#efc978" />
-            <stop offset="1" stopColor="#b47c26" />
-          </radialGradient>
-          <linearGradient id="rk-solg" x1="0" x2="1">
-            <stop offset="0" stopColor="#9945ff" />
-            <stop offset="1" stopColor="#19fb9b" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="160" cy="130" rx="150" ry="120" fill="url(#rk-glow)" />
-        <path className="rk-swirl" d="M20 200c50-80 120 30 180-40s90-30 110 0" />
-        <path className="rk-swirl" d="M10 120c60 40 100-50 160-10s90 50 140 0" />
-        <ellipse cx="160" cy="232" rx="110" ry="16" fill="#5a3c0c" opacity=".18" />
-        <path d="M60 214h200l-12 18H72z" fill="url(#rk-plat)" />
-        <ellipse cx="160" cy="214" rx="100" ry="14" fill="#f6dc9c" stroke="#fff0c4" />
-        <g className="rk-float">
-          <path d="M160 26 236 54v58c0 46-31 81-76 96-45-15-76-50-76-96V54z" fill="url(#rk-sh)" stroke="#fff0c4" strokeWidth="2" />
-          <path d="M160 46 218 67v45c0 36-24 63-58 75-34-12-58-39-58-75V67z" fill="url(#rk-sh2)" />
-          <path d="M120 64c14-6 30-10 40-10" stroke="#fff" strokeOpacity=".35" strokeWidth="5" strokeLinecap="round" fill="none" />
-          <g transform="translate(160 118)">
-            <path d="M-30 -24h50l-10 10h-50z" fill="url(#rk-solg)" />
-            <path d="M-20 -5h50l-10 10h-50z" fill="url(#rk-solg)" />
-            <path d="M-30 14h50l-10 10h-50z" fill="url(#rk-solg)" />
-          </g>
-        </g>
-        <g className="rk-float d2">
-          <circle cx="54" cy="96" r="18" fill="url(#rk-coin)" stroke="#fff0c4" />
-          <path d="M46 91h15l-3 3H43zM46 97h15l-3 3H43z" fill="#7a4f12" opacity=".7" />
-        </g>
-        <g className="rk-float d3">
-          <circle cx="272" cy="70" r="14" fill="url(#rk-coin)" stroke="#fff0c4" />
-        </g>
-        <g className="rk-float">
-          <circle cx="282" cy="176" r="11" fill="url(#rk-coin)" stroke="#fff0c4" />
-        </g>
-        <path d="M36 170l3 7 7 3-7 3-3 7-3-7-7-3 7-3z M290 120l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#e2b95e" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/shield.webp" alt="" aria-hidden className="rk-art-img" width={565} height={238} decoding="async" />
     </div>
   );
 }

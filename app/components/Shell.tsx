@@ -1,8 +1,12 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { MINT, connection } from "@/lib/chain";
+import { useActor } from "@/lib/actor";
+import { setSearch, useSearch } from "@/lib/search";
 import { Logo } from "./Bits";
 import { Bell } from "./Bell";
 import { GuestChip } from "./GuestChip";
@@ -70,10 +74,40 @@ const GROUPS = [
   { label: "Autonomous", items: [{ href: "/agents", label: "Agents", icon: "agents" }] },
 ];
 
+const SEARCH: Record<string, string> = {
+  "/circles": "Search circles or members…",
+  "/discover": "Search members…",
+  "/profile": "Search friends…",
+  "/insure": "Search members or circles…",
+  "/agents": "Search agents…",
+};
+
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
+  const [q] = useSearch();
+  const carry = useRef(false);
+  const { actor } = useActor();
+  const [bal, setBal] = useState<{ usdc: number; sol: number } | null>(null);
+  useEffect(() => {
+    setOpen(false);
+    if (carry.current) carry.current = false;
+    else setSearch("");
+  }, [path]);
+  useEffect(() => {
+    if (!actor) return setBal(null);
+    let live = true;
+    const conn = connection();
+    Promise.all([
+      conn.getTokenAccountBalance(getAssociatedTokenAddressSync(MINT, actor.publicKey)).then((r) => r.value.uiAmount ?? 0).catch(() => 0),
+      conn.getBalance(actor.publicKey).then((l) => l / 1e9).catch(() => 0),
+    ]).then(([usdc, sol]) => live && setBal({ usdc, sol }));
+    return () => {
+      live = false;
+    };
+  }, [actor, path]);
+  const searchable = SEARCH[path];
   const on = (h: string) => (h === "/" ? path === "/" : path.startsWith(h) || (h === "/circles" && (path.startsWith("/circle/") || path.startsWith("/join/"))));
   return (
     <div className={`app ${open ? "side-open" : ""}`}>
@@ -84,14 +118,12 @@ export default function Shell({ children }: { children: ReactNode }) {
         </svg>
       </div>
       <aside className="side">
-        <Link href="/" className="brand">
+        <Link href="/" className="brand side-brand">
           <span className="brand-mark">
             <Logo />
           </span>
-          <span>
-            Kefil
-            <small>Trust, priced</small>
-          </span>
+          <span>Kefil</span>
+          <small>Trust, priced</small>
         </Link>
         <nav className="side-nav">
           {GROUPS.map((g) => (
@@ -108,6 +140,23 @@ export default function Shell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
+        <a className="side-sol" href="https://solana.com" target="_blank" rel="noreferrer">
+          <span className="side-sol-mark" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            <small>Powered by</small>
+            Solana
+          </span>
+          <b className="side-sol-dot" title="Devnet is live" />
+        </a>
+        <svg className="side-swoosh" viewBox="0 0 252 220" preserveAspectRatio="none" aria-hidden>
+          <path d="M-10 200C40 120 120 170 270 40" />
+          <path d="M-10 170C60 110 140 150 270 70" />
+          <path d="M-10 214C80 160 170 190 270 110" />
+        </svg>
         <div className="side-foot">
           <div className="script">
             Stronger together <span aria-hidden>♥</span>
@@ -129,12 +178,41 @@ export default function Shell({ children }: { children: ReactNode }) {
             </span>
             Kefil
           </Link>
+          <label className={`top-search ${searchable ? "" : "go"}`}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <input
+              placeholder={searchable ?? "Search circles…"}
+              value={q}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !searchable && q.trim()) {
+                  carry.current = true;
+                  router.push("/circles");
+                }
+              }}
+              aria-label="Search"
+            />
+          </label>
           <div className="top-actions">
             <Bell />
             <GuestChip />
             <span className="chip devnet" title="Every transaction runs on Solana devnet">
               <i /> Devnet
             </span>
+            {actor && bal && (
+              <Link href="/profile" className="top-bal" title="Your wallet">
+                <span className="top-sol" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <b>{bal.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} tUSDC</b>
+                <span>{bal.sol.toFixed(2)} SOL</span>
+              </Link>
+            )}
             <WalletMultiButton />
           </div>
         </header>

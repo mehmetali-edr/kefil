@@ -171,3 +171,13 @@
   .rp-medal-link { padding: 12px 10px; }
   .rp-backtop { right: 16px; bottom: 88px; }
 }
+
+/* v3: photo art from the reference board */
+.rp-card { border-radius: 22px; }
+.rp-wallet { grid-template-columns: 330px minmax(0, 1fr) auto; padding: 6px 30px 6px 6px; background: radial-gradient(60% 140% at 0% 50%, #f5dba2 0%, rgba(245, 219, 162, 0) 70%), linear-gradient(115deg, #fbefd6 0%, #fffaf2 50%, #f6e6c4 100%); }
+.rp-wallet-art .rp-art-img { width: 100%; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 70%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-composite: intersect; }
+.rp-auto { grid-template-columns: 190px minmax(0, 1fr) 320px; }
+.rp-auto-art .rp-art-img { width: 100%; }
+.rp-figs.rp-art-img { max-width: 280px; }
+@media (max-width: 1180px) { .rp-wallet { grid-template-columns: 260px minmax(0, 1fr); } .rp-auto { grid-template-columns: 150px minmax(0, 1fr); } }
+@media (max-width: 720px) { .rp-wallet { grid-template-columns: minmax(0, 1fr); padding: 0 18px 20px; } .rp-wallet-art { max-width: 320px; } .rp-wallet-art .rp-art-img { -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 58%, transparent 100%); } .rp-auto { grid-template-columns: minmax(0, 1fr); } .rp-auto-art { max-width: 170px; } }

@@ -388,6 +388,8 @@ export default function TrustNetwork({ state, me, q }: { state: ChainState; me?:
           )}
 
           <Link href="/demo" className="tn-promo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/sol-pedestal.webp" alt="" aria-hidden className="tn-promo-art art-ped" width={375} height={225} decoding="async" />
             <div>
               <span className="tn-promo-brand">
                 <span className="tn-solcoin sm" aria-hidden>

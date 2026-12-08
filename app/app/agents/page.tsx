@@ -1,4 +1,5 @@
 "use client";
+import { useSearch } from "@/lib/search";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AGENT_OWNERS, AGENT_POLICY, type AgentPolicy } from "@/lib/agentOwners";
@@ -62,7 +63,7 @@ export default function AgentsPage() {
   const runRef = useRef<unknown>(null);
   runRef.current = run;
   const logRef = useRef<HTMLDivElement>(null);
-  const [q, setQ] = useState("");
+  const [q] = useSearch();
   const [cat, setCat] = useState("All agents");
   const [logFor, setLogFor] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -186,17 +187,7 @@ export default function AgentsPage() {
 
   return (
     <div className="ag">
-      <div className="ag-topbar">
-        <label className="ag-search">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-          <input placeholder="Search agents…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-      </div>
-
-      <section className="ag-hero">
+<section className="ag-hero">
         <div className="ag-hero-copy">
           <span className="ag-eyebrow">
             <i /> Autonomous agents <b>•</b> live on Solana devnet
@@ -502,117 +493,13 @@ export default function AgentsPage() {
 function RobotArt() {
   return (
     <div className="ag-art" aria-hidden>
-      <svg viewBox="0 0 340 300">
-        <defs>
-          <radialGradient id="ag-glow">
-            <stop offset="0" stopColor="#f3d48e" stopOpacity=".75" />
-            <stop offset="1" stopColor="#f3d48e" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="ag-shell" cx=".35" cy=".25" r=".95">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset=".6" stopColor="#f4ead6" />
-            <stop offset="1" stopColor="#d6b97f" />
-          </radialGradient>
-          <linearGradient id="ag-gold" x1="0" x2="1">
-            <stop offset="0" stopColor="#b47c26" />
-            <stop offset=".5" stopColor="#f4d488" />
-            <stop offset="1" stopColor="#a8701f" />
-          </linearGradient>
-          <linearGradient id="ag-card" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1d2645" />
-            <stop offset="1" stopColor="#0f1428" />
-          </linearGradient>
-          <linearGradient id="ag-sol" x1="0" x2="1">
-            <stop offset="0" stopColor="#9945ff" />
-            <stop offset="1" stopColor="#19fb9b" />
-          </linearGradient>
-          <filter id="ag-cardglow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="8" result="b" />
-            <feMerge>
-              <feMergeNode in="b" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <ellipse cx="170" cy="150" rx="160" ry="140" fill="url(#ag-glow)" />
-        <ellipse cx="170" cy="160" rx="150" ry="52" className="ag-orbit" />
-        <ellipse cx="170" cy="160" rx="118" ry="128" className="ag-orbit faint" transform="rotate(-24 170 160)" />
-        <ellipse cx="170" cy="284" rx="86" ry="10" fill="#5a3c0c" opacity=".18" />
-        <g className="ag-float">
-          {/* antenna + head */}
-          <path d="M170 40V24" stroke="url(#ag-gold)" strokeWidth="5" strokeLinecap="round" />
-          <circle cx="170" cy="20" r="7" fill="url(#ag-gold)" />
-          <rect x="112" y="40" width="116" height="88" rx="38" fill="url(#ag-shell)" stroke="#c9a25a" strokeWidth="2.5" />
-          <rect x="128" y="58" width="84" height="50" rx="22" fill="#141a2e" />
-          <circle cx="152" cy="82" r="8" fill="#6fe3c4" />
-          <circle cx="188" cy="82" r="8" fill="#6fe3c4" />
-          <path d="M158 96q12 7 24 0" stroke="#6fe3c4" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-          <rect x="98" y="70" width="14" height="30" rx="7" fill="url(#ag-gold)" />
-          <rect x="228" y="70" width="14" height="30" rx="7" fill="url(#ag-gold)" />
-          {/* body */}
-          <rect x="124" y="134" width="92" height="96" rx="34" fill="url(#ag-shell)" stroke="#c9a25a" strokeWidth="2.5" />
-          <path d="M140 150h60" stroke="url(#ag-gold)" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-          {/* arms holding the card */}
-          <path d="M126 168c-22 8-30 30-20 46" stroke="url(#ag-shell)" strokeWidth="18" strokeLinecap="round" fill="none" />
-          <path d="M214 168c22 8 30 30 20 46" stroke="url(#ag-shell)" strokeWidth="18" strokeLinecap="round" fill="none" />
-          {/* glowing Solana card */}
-          <g filter="url(#ag-cardglow)">
-            <rect x="96" y="184" width="148" height="88" rx="16" fill="url(#ag-card)" stroke="#e2c27d" strokeWidth="2" />
-          </g>
-          <g transform="translate(150 212)">
-            <path d="M0 0h40l-8 8H-8z" fill="url(#ag-sol)" />
-            <path d="M-8 14h40l8 8H0z" fill="url(#ag-sol)" />
-            <path d="M0 28h40l-8 8H-8z" fill="url(#ag-sol)" />
-          </g>
-          <text x="112" y="262" className="ag-cardtext">
-            SOLANA · DEVNET
-          </text>
-          <circle cx="106" cy="208" r="9" fill="url(#ag-shell)" stroke="#c9a25a" />
-          <circle cx="234" cy="208" r="9" fill="url(#ag-shell)" stroke="#c9a25a" />
-        </g>
-        <circle className="ag-sat" cx="22" cy="160" r="7" fill="url(#ag-gold)" />
-        <circle className="ag-sat d2" cx="316" cy="132" r="5" fill="url(#ag-gold)" />
-        <path d="M54 60l3 7 7 3-7 3-3 7-3-7-7-3 7-3z M292 236l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#e2b95e" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/robot.webp" alt="" aria-hidden className="ag-art-img" width={632} height={300} decoding="async" />
     </div>
   );
 }
 
 function SolPedestal() {
-  return (
-    <svg className="ag-pedestal" viewBox="0 0 180 150" aria-hidden>
-      <defs>
-        <radialGradient id="ag-pglow">
-          <stop offset="0" stopColor="#9945ff" stopOpacity=".45" />
-          <stop offset=".6" stopColor="#19fb9b" stopOpacity=".12" />
-          <stop offset="1" stopColor="#19fb9b" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="ag-orb" cx=".35" cy=".3" r=".9">
-          <stop offset="0" stopColor="#3a4670" />
-          <stop offset="1" stopColor="#0f1428" />
-        </radialGradient>
-        <linearGradient id="ag-ped" x1="0" x2="1">
-          <stop offset="0" stopColor="#a8701f" />
-          <stop offset=".5" stopColor="#f4d488" />
-          <stop offset="1" stopColor="#9b6a1d" />
-        </linearGradient>
-        <linearGradient id="ag-sol2" x1="0" x2="1">
-          <stop offset="0" stopColor="#9945ff" />
-          <stop offset="1" stopColor="#19fb9b" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="90" cy="66" rx="86" ry="64" fill="url(#ag-pglow)" />
-      <rect x="40" y="118" width="100" height="14" fill="url(#ag-ped)" />
-      <ellipse cx="90" cy="132" rx="50" ry="8" fill="#7a5418" />
-      <ellipse cx="90" cy="118" rx="50" ry="9" fill="#f4d488" />
-      <g className="ag-float">
-        <circle cx="90" cy="70" r="38" fill="url(#ag-orb)" stroke="#e2c27d" strokeWidth="2" />
-        <g transform="translate(70 52)">
-          <path d="M4 0h34l-6 6H-2z" fill="url(#ag-sol2)" />
-          <path d="M-2 14h34l6 6H4z" fill="url(#ag-sol2)" />
-          <path d="M4 28h34l-6 6H-2z" fill="url(#ag-sol2)" />
-        </g>
-      </g>
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/art/sol-pedestal.webp" alt="" aria-hidden className="ag-pedestal art-ped" width={375} height={225} decoding="async" />;
 }

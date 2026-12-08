@@ -152,3 +152,13 @@
 @media (max-width: 460px) {
   .tn-stats { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* v3: graph floats on the page like the reference; photo pedestal on the promo */
+.tn-stage { background: transparent; border: 0; box-shadow: none; }
+.tn-summary, .tn-info { border-radius: 20px; }
+.tn-info { background: rgba(255, 250, 242, 0.85); backdrop-filter: blur(6px); }
+.tn-stat { border-radius: 20px; background: rgba(255, 250, 242, 0.82); backdrop-filter: blur(6px); }
+.tn-promo { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 120px; grid-template-areas: "text art" "go art"; align-items: center; gap: 6px 10px; padding: 16px 8px 16px 20px; border-radius: 20px; }
+.tn-promo > div { grid-area: text; }
+.tn-promo .tn-explore { grid-area: go; justify-self: start; }
+.tn-promo-art { grid-area: art; width: 130px; }

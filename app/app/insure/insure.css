@@ -148,3 +148,14 @@
   .rk-eyebrow { display: block; line-height: 1.6; }
   .rk-eyebrow svg { display: inline-block; vertical-align: -5px; margin-right: 6px; }
 }
+
+/* v3: unboxed hero like the reference, photo shield */
+.rk-hero { background: transparent; border: 0; box-shadow: none; padding: 0 0 4px; overflow: visible; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+.rk-hero h1 { font-size: clamp(54px, 6vw, 84px); margin: 10px 0 8px; }
+.rk-art-img { width: 100%; max-width: 560px; margin-left: auto; }
+.rk-controls { background: rgba(255, 250, 242, 0.8); backdrop-filter: blur(8px); }
+.rk-stat { border-radius: 20px; background: rgba(255, 250, 242, 0.82); backdrop-filter: blur(6px); }
+.rk-card { border-radius: 22px; background: rgba(255, 250, 242, 0.84); backdrop-filter: blur(6px); }
+@media (max-width: 760px) { .rk-hero { padding: 0; } .rk-art-img { max-width: 360px; margin: 0 auto; } }
+.rk-hero { margin-top: -6px; }
+.rk-art-img { max-width: 680px; margin-top: -30px; }

@@ -1,10 +1,10 @@
 "use client";
+import { useSearch } from "@/lib/search";
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { Fragment, useMemo, useState } from "react";
 import { useChain } from "@/lib/useChain";
 import { useActor } from "@/lib/actor";
-import { MINT, connection, type ChainState, type CircleView } from "@/lib/chain";
+import { type ChainState, type CircleView } from "@/lib/chain";
 import { Avatar, Logo, nameOf } from "@/components/Bits";
 import { NewGun } from "@/components/Schedule";
 import "./circles.css";
@@ -43,57 +43,9 @@ function Crown({ className }: { className?: string }) {
 }
 
 function CoinStack() {
-  // Stacked gold coins, the front coin stamped with the Kefil mark. Pure SVG.
-  const stack = (x: number, n: number, base: number) =>
-    Array.from({ length: n }, (_, i) => (
-      <g key={`${x}-${i}`} transform={`translate(${x} ${base - i * 13})`}>
-        <ellipse cx="0" cy="8" rx="46" ry="14" fill="#9b6a1d" />
-        <rect x="-46" y="0" width="92" height="8" fill="url(#cx-edge)" />
-        <ellipse cx="0" cy="0" rx="46" ry="14" fill="url(#cx-top)" stroke="#f7dc9a" strokeWidth="1" />
-      </g>
-    ));
-  return (
-    <svg className="cx-coins" viewBox="0 0 420 250" aria-hidden>
-      <defs>
-        <linearGradient id="cx-edge" x1="0" x2="1">
-          <stop offset="0" stopColor="#a8731f" />
-          <stop offset=".35" stopColor="#f4d48a" />
-          <stop offset=".7" stopColor="#c9963c" />
-          <stop offset="1" stopColor="#8a5a14" />
-        </linearGradient>
-        <radialGradient id="cx-top" cx=".35" cy=".3" r=".9">
-          <stop offset="0" stopColor="#fff4cf" />
-          <stop offset=".45" stopColor="#ecc472" />
-          <stop offset="1" stopColor="#b9822b" />
-        </radialGradient>
-        <radialGradient id="cx-face" cx=".35" cy=".3" r=".9">
-          <stop offset="0" stopColor="#fff6d8" />
-          <stop offset=".5" stopColor="#efc978" />
-          <stop offset="1" stopColor="#b47c26" />
-        </radialGradient>
-        <radialGradient id="cx-glow">
-          <stop offset="0" stopColor="#fff1c4" stopOpacity=".9" />
-          <stop offset="1" stopColor="#fff1c4" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path className="cx-ribbon" d="M0 200 C 90 150, 160 240, 260 180 S 380 120, 420 150" />
-      <path className="cx-ribbon thin" d="M0 222 C 110 180, 170 250, 280 205 S 390 160, 420 178" />
-      <ellipse cx="250" cy="120" rx="170" ry="110" fill="url(#cx-glow)" />
-      {stack(150, 6, 205)}
-      {stack(250, 9, 215)}
-      {stack(345, 4, 210)}
-      <g transform="translate(205 95) rotate(-12)">
-        <circle r="62" fill="#9b6a1d" transform="translate(5 6)" />
-        <circle r="62" fill="url(#cx-face)" stroke="#f7dc9a" strokeWidth="2" />
-        <circle r="50" fill="none" stroke="#b9822b" strokeWidth="2" opacity=".6" />
-        <svg x="-34" y="-34" width="68" height="68" viewBox="0 0 32 32" className="cx-mark">
-          <Logo />
-        </svg>
-      </g>
-      <circle cx="320" cy="40" r="3" fill="#fff3c8" />
-      <circle cx="110" cy="70" r="2" fill="#fff3c8" />
-    </svg>
-  );
+  // Art cropped from Mali's reference image (public/art/coins.webp).
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/art/coins.webp" alt="" aria-hidden className="cx-art-img" width={712} height={323} decoding="async" />;
 }
 
 function Card({ c, s, mine }: { c: CircleView; s: ChainState; mine: boolean }) {
@@ -174,33 +126,8 @@ function Promo() {
       <h3>Safer and more transparent with Solana</h3>
       <p>Every payment, vouch and default is a public transaction, and the program&apos;s clock settles who paid. No oracle.</p>
       <span className="cx-explore">Explore →</span>
-      <svg className="cx-pedestal" viewBox="0 0 160 150" aria-hidden>
-        <defs>
-          <radialGradient id="cx-pglow">
-            <stop offset="0" stopColor="#e2c27d" stopOpacity=".55" />
-            <stop offset="1" stopColor="#e2c27d" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="cx-ped" x1="0" x2="1">
-            <stop offset="0" stopColor="#222c4a" />
-            <stop offset=".5" stopColor="#3a4670" />
-            <stop offset="1" stopColor="#1b2340" />
-          </linearGradient>
-          <radialGradient id="cx-pcoin" cx=".35" cy=".3" r=".9">
-            <stop offset="0" stopColor="#fff6d8" />
-            <stop offset=".5" stopColor="#efc978" />
-            <stop offset="1" stopColor="#b47c26" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="80" cy="70" rx="75" ry="60" fill="url(#cx-pglow)" />
-        <ellipse cx="80" cy="128" rx="58" ry="12" fill="#10152a" />
-        <rect x="22" y="112" width="116" height="16" fill="url(#cx-ped)" />
-        <ellipse cx="80" cy="112" rx="58" ry="12" fill="#3a4670" />
-        <g className="cx-float">
-          <circle cx="83" cy="65" r="36" fill="#9b6a1d" />
-          <circle cx="80" cy="62" r="36" fill="url(#cx-pcoin)" stroke="#f7dc9a" strokeWidth="1.5" />
-          <path d="M66 50h26l-5 5H61z M66 60h26l-5 5H61z M71 70h26l-5 5H66z" fill="#7a4f12" opacity=".7" />
-        </g>
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/sol-pedestal.webp" alt="" aria-hidden className="cx-pedestal art-ped" width={375} height={225} decoding="async" />
     </Link>
   );
 }
@@ -217,23 +144,10 @@ export default function Circles() {
   const { state, error } = useChain();
   const { actor } = useActor();
   const me = actor?.publicKey.toBase58();
-  const [q, setQ] = useState("");
+  const [q] = useSearch();
   const [filter, setFilter] = useState<Filter>("all");
   const [showRuns, setShowRuns] = useState(false);
-  const [bal, setBal] = useState<{ usdc: number; sol: number } | null>(null);
 
-  useEffect(() => {
-    if (!actor) return;
-    const conn = connection();
-    let live = true;
-    Promise.all([
-      conn.getTokenAccountBalance(getAssociatedTokenAddressSync(MINT, actor.publicKey)).then((r) => r.value.uiAmount ?? 0).catch(() => 0),
-      conn.getBalance(actor.publicKey).then((l) => l / 1e9).catch(() => 0),
-    ]).then(([usdc, sol]) => live && setBal({ usdc, sol }));
-    return () => {
-      live = false;
-    };
-  }, [actor]);
 
   const list = useMemo(() => {
     const empty = { real: [] as CircleView[], runs: [] as CircleView[], counts: {} as Record<Filter, number> };
@@ -257,27 +171,7 @@ export default function Circles() {
 
   return (
     <div className="cx">
-      <div className="cx-topbar">
-        <label className="cx-search">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-          <input placeholder="Search circles or members…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        {actor && bal && (
-          <Link href="/profile" className="cx-wallet" title={me}>
-            <SolMark mini />
-            <b>{bal.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} tUSDC</b>
-            <span>{bal.sol.toFixed(2)} SOL</span>
-            <span className="cx-chev" aria-hidden>
-              ›
-            </span>
-          </Link>
-        )}
-      </div>
-
-      <section className="cx-banner">
+<section className="cx-banner">
         <div className="cx-banner-copy">
           <div className="cx-eyebrow">
             <Crown /> Kefil
