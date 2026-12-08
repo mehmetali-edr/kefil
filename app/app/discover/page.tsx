@@ -2,32 +2,72 @@
 import Link from "next/link";
 import { useChain } from "@/lib/useChain";
 import { Avatar, KindTag } from "@/components/Bits";
-import { VouchGraph } from "@/components/VouchGraph";
 import { InviteButton, RisingChip, ScoreRing, useDiscover } from "@/components/Discover";
+import { useEffect, useState } from "react";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { useActor } from "@/lib/actor";
+import { MINT, connection } from "@/lib/chain";
+import TrustNetwork from "./TrustNetwork";
+import "./discover.css";
 
 export default function DiscoverPage() {
   const { state } = useChain();
   const version = state ? String(state.reputations.map((r) => r.completed + r.defaults * 100).join()) : "";
   const d = useDiscover(undefined, version);
+  const { actor } = useActor();
+  const me = actor?.publicKey.toBase58();
+  const [q, setQ] = useState("");
+  const [bal, setBal] = useState<{ usdc: number; sol: number } | null>(null);
+  useEffect(() => {
+    if (!actor) return;
+    const conn = connection();
+    let live = true;
+    Promise.all([
+      conn.getTokenAccountBalance(getAssociatedTokenAddressSync(MINT, actor.publicKey)).then((r) => r.value.uiAmount ?? 0).catch(() => 0),
+      conn.getBalance(actor.publicKey).then((l) => l / 1e9).catch(() => 0),
+    ]).then(([usdc, sol]) => live && setBal({ usdc, sol }));
+    return () => {
+      live = false;
+    };
+  }, [actor]);
+  const term = q.trim().toLowerCase();
+  const ranking = d?.ranking.filter((r) => !term || r.name.toLowerCase().includes(term));
   const name = (id: number) => state?.circles.find((c) => c.id === id)?.name ?? `#${id}`;
 
   return (
-    <>
-      <div className="section-title" style={{ marginTop: 10 }}>
-        <div>
-          <div className="eyebrow">Discovery · ranked from on-chain reputation</div>
-          <h2>Trusted members</h2>
-          <p className="muted" style={{ maxWidth: 700, marginTop: 6 }}>
-            The more circles you finish without a default, the higher you rank and the more circles recommend you. The Kefil score combines
-            completed circles, defaults, the average trust the markets gave you and how many friends vouched for you. Higher reputation also
-            means a smaller self-stake: half after one circle, a quarter after two.
-          </p>
-        </div>
+    <div className="tn">
+      <div className="tn-topbar">
+        <label className="tn-search">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+          <input placeholder="Search members…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        {actor && bal && (
+          <Link href="/profile" className="tn-wallet" title={me}>
+            <span className="tn-solcoin sm" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+            <b>{bal.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} tUSDC</b>
+            <span>{bal.sol.toFixed(2)} SOL</span>
+          </Link>
+        )}
       </div>
-      {state && <VouchGraph state={state} />}
+      {state ? <TrustNetwork state={state} me={me} q={q} /> : <div className="empty">Reading the trust network from devnet…</div>}
+      <div className="tn-rank-head">
+        <h2>Ranked members</h2>
+        <p>
+          The more circles you finish without a default, the higher you rank and the more circles recommend you. The Kefil score combines completed
+          circles, defaults, the average trust the markets gave you and how many friends vouched for you. Higher reputation also means a smaller
+          self-stake: half after one circle, a quarter after two.
+        </p>
+      </div>
       {!d && <div className="empty">Ranking wallets from devnet…</div>}
       <div className="grid" style={{ gap: 12 }}>
-        {d?.ranking.map((r, i) => (
+        {ranking?.map((r, i) => (
           <div key={r.wallet} className={`card member rank ${r.defaults ? "def" : ""}`}>
             <div className="row" style={{ gap: 14 }}>
               <span className="rank-n">#{i + 1}</span>
@@ -81,6 +121,6 @@ export default function DiscoverPage() {
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }
