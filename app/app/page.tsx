@@ -241,7 +241,7 @@ export default async function Home() {
             Self-stakes: Ali 40, Ayşe 30, Can 20, Deniz 25, Ece 20. Ayşe vouches 30 for Ali. Ece receives last, so she buys <b className="no">30 NO</b> on Can and Deniz adds 10.
           </p>
           <p>
-            Can&apos;s trust score: 20 YES ÷ 60 total = <b className="no">33%</b>. Everyone else is at 100%, so the order locks as Ali → Ayşe → Deniz → Ece → <b>Can last</b>.
+            Can&apos;s trust score: 20 YES ÷ 60 total = <b className="no">33%</b>. Ali and Ayşe are at 100%, Ece at 90%, Deniz at 85%. Can is lowest, so the order locks as Ali → Ayşe → Deniz → Ece → <b>Can last</b>.
           </p>
         </div>
         <div className="card pad col" style={{ gap: 10 }}>
