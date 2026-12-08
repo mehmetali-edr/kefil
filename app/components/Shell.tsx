@@ -140,18 +140,6 @@ export default function Shell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        <a className="side-sol" href="https://solana.com" target="_blank" rel="noreferrer">
-          <span className="side-sol-mark" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>
-            <small>Powered by</small>
-            Solana
-          </span>
-          <b className="side-sol-dot" title="Devnet is live" />
-        </a>
         <svg className="side-swoosh" viewBox="0 0 252 220" preserveAspectRatio="none" aria-hidden>
           <path d="M-10 200C40 120 120 170 270 40" />
           <path d="M-10 170C60 110 140 150 270 70" />

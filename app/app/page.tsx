@@ -256,23 +256,6 @@ export default async function Home() {
         </div>
       </div>
 
-      <div className="section-title">
-        <h2>Why on Solana</h2>
-      </div>
-      <div className="how">
-        {[
-          ["Tiny, frequent payments", "Weekly 100-dollar contributions only make sense when a transaction costs a fraction of a cent."],
-          ["Markets per person", "Every member gets their own market account. Cheap accounts make per-member markets practical."],
-          ["Clock as the oracle", "Deadlines and grace periods are checked against the cluster clock inside the program."],
-          ["Portable reputation", "A soulbound PDA per wallet travels with you to the next circle, in any app that reads it."],
-        ].map(([t, d]) => (
-          <div className="card" key={t}>
-            <h3 style={{ marginTop: 0 }}>{t}</h3>
-            <p>{d}</p>
-          </div>
-        ))}
-      </div>
-
       <div className="l-cta">
         <div>
           <h2 className="serif" style={{ fontSize: 34 }}>Two AI agents watch every circle</h2>
