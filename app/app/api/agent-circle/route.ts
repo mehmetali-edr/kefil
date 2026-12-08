@@ -1,4 +1,4 @@
-import { AGENT_STEPS as STEPS, adoptRun as adoptDemo, readRun as readDemo, resetRun as resetDemo, runAgentNext as runNext } from "@/lib/agentCircle";
+import { agentWallets, AGENT_STEPS as STEPS, adoptRun as adoptDemo, readRun as readDemo, resetRun as resetDemo, runAgentNext as runNext } from "@/lib/agentCircle";
 import { programError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +6,8 @@ export const maxDuration = 300;
 
 let running = false;
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (new URL(req.url).searchParams.get("wallets")) return Response.json(await agentWallets().catch(() => null));
   return Response.json({ steps: STEPS, demo: readDemo(), running });
 }
 

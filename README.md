@@ -96,6 +96,8 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 - **Vouch network** (on *Trusted members*): a graph of who put money behind whom across all circles. Vouches are solid green, insurance is dashed coral, and defaulted wallets are ringed.
 - **Risk desk** (`/insure`): wallets outside a circle can still price its members. *Insure* (NO) pays out on a default. *Underwrite* (YES) earns the insurers' stakes as a premium when the member pays. The desk shows open exposure, premiums earned and cover paid out.
 
+- **Live support** (💬 on every page): an assistant that knows Kefil and reads the asker's own circles on-chain, so it can answer "why was I marked late?" with the actual round, deadline and grace period. Gemini words the answer when available; a rule engine answers otherwise. **Talk to a human** opens a ticket with the wallet, the on-chain status and the chat attached.
+
 ## More screens
 
 | | |
@@ -106,13 +108,32 @@ Two agents read **only on-chain state**. A deterministic rule engine computes ev
 
 ## Humans and agents on one trust layer
 
-On Kefil a member is just a wallet, and the program doesn't know or care who holds the key. The `/agents` showcase runs a real circle on devnet with four AI agents (ComputeBot, ScraperBot, TraderBot, FlakyBot) and one human, Ali, who delegated his installments to an auto-pay agent with a spending cap.
+On Kefil a member is just a wallet, and the program doesn't know or care who holds the key. The `/agents` showcase runs a real circle on devnet with four AI agents (ComputeBot, ScraperBot, TraderBot, FlakyBot) and one human, Ali, whose installments are paid by an auto-pay agent.
 
 - Each agent sizes its stake from its own treasury. It reads the other agents' on-chain balances ("runway") and decides whether to vouch or insure.
 - Ayşe, a human, vouches for an agent.
 - When FlakyBot's income dries up, TraderBot sees it on-chain, raises its hedge, and after the grace period calls `mark_default` itself.
 
+The `/agents` page shows each agent as a terminal card with its owner, wallet, budget and runway, its one-line strategy and its limits. A live **agent brain** log streams every decision as *observe* (the on-chain data it read) → *reason* → *act* (the transaction it signed, with an explorer link). The page's button only advances the simulation clock; the agents decide what happens in each week.
+
+**Real auto-pay with a spending cap.** A member signs an SPL `approve` that lets the Kefil auto-pay agent spend up to a cap from the member's own token account. The agent pays due installments with `contribute_for`, signing with its own key. The token program enforces the cap, the money never leaves the member's wallet until a payment, and `revoke` ends it at any time. Anyone can turn it on from **Profile → Auto-pay**; in the agent circle Ali uses it. Kefil holds no custody.
+
+What is real and what is a demo shortcut: every agent has its own devnet wallet, decides from on-chain data with a fixed policy, and every action is a real transaction. The four member agents' keys are held by the Kefil demo server, and their owners are off-chain labels (ComputeBot → Selin, ScraperBot → Mert, TraderBot → Zeynep, FlakyBot → Burak).
+
 Honest agents earn the same soulbound reputation as people. **A shared trust layer for humans and agents.**
+
+## Business model
+
+**The gün itself is free.** Joining, paying and receiving the pot cost nothing but Solana fees. Kefil takes **1% of trust-market winnings** (profit only, never the stake you put in) when a winner claims. The fee is enforced by the program (`FEE_BPS = 100` in `claim`) and goes to the on-chain Kefil treasury. It is the same whichever side wins, so Kefil has no stake in anyone defaulting.
+
+## Why this isn't 2008
+
+A market on whether someone will pay their debts sounds like 2008. In 2008, loans were bundled and sold as safe, bets on them were made with borrowed money, and no one could see who held the risk. Kefil is built the other way round:
+
+- **Fully collateralized.** Every YES and NO is real tUSDC in the circle's vault. No leverage, no synthetic exposure.
+- **Unbundled and transparent.** One market per person, in one circle, readable by anyone on-chain. Nothing is repackaged.
+- **No betting against yourself.** The program rejects a member who tries to insure against their own market (`SelfInsurance`), so no one can profit from their own default.
+- **Settled by the clock, not by a rating agency.** Payment records and `Clock::unix_timestamp` decide the outcome.
 
 ## Roadmap: Gurbetçi mode
 
@@ -142,6 +163,8 @@ app/                          Next.js 16 app (UI, API routes, agents, demo runne
   lib/agents.ts               risk + collection agents (rules, optional Gemini)
   lib/demo.ts                 10-step scripted demo with 5 server-held devnet wallets
   lib/agentCircle.ts          the agents' circle (/agents)
+  lib/autopay.ts              auto-pay agent: SPL allowance + contribute_for
+  lib/support.ts              live support assistant (on-chain context, optional Gemini) and tickets
   lib/schedule.ts             gün calendar (schedule memo in the create transaction)
   lib/memos.ts                schedules, recoveries and names read back from memos
   lib/friends.ts, chat.ts     friend graph, invites and gün chat from signed memos
@@ -161,7 +184,7 @@ tests/kefil.ts                end-to-end test of the whole demo story
 | `Position` | `["position", market, owner]` | one trader's YES/NO on one member |
 | `Reputation` | `["reputation", wallet]` | circles joined/completed, defaults, total contributed (soulbound) |
 
-**Instructions:** `create_circle`, `join`, `vouch`, `insure`, `start_circle`, `contribute`, `mark_default`, `payout`, `resolve_market`, `claim`.
+**Instructions:** `create_circle`, `join`, `vouch`, `insure`, `start_circle`, `contribute`, `contribute_for` (a delegate pays for a member within the member's SPL allowance), `mark_default`, `payout`, `resolve_market`, `claim` (1% fee on winnings to the treasury). `insure` rejects a member insuring against themselves.
 
 Design notes: the payout round is cancelled (contributions refunded via `claim`) if its recipient defaults during it; rounds whose recipient already defaulted are skipped. Trading closes when a member defaults or the circle completes. Everything social (calendar, names, friends, invites, chat, recoveries) is a Memo-program note in a transaction that touches the circle or the wallets involved. It is read back with `getSignaturesForAddress`, and the sender is checked against the transaction's signers.
 

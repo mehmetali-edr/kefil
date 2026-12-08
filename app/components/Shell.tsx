@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Logo } from "./Bits";
 import { Bell } from "./Bell";
 import { GuestChip } from "./GuestChip";
+import { Support } from "./Support";
 
 const WalletMultiButton = dynamic(async () => (await import("@solana/wallet-adapter-react-ui")).WalletMultiButton, { ssr: false });
 
@@ -55,6 +56,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <footer className="foot">
         Kefil · rotating savings circles with a trust market on every member · Solana devnet · mock USDC (tUSDC), no real money
       </footer>
+      <Support />
     </>
   );
 }

@@ -17,7 +17,8 @@ import { demoSchedule } from "./schedule";
 import { DATA_DIR, adminKey, ata, conn, getCircle, getState, ix, loadKey, personKey, programAs, sendIxs } from "./server";
 
 const FILE = path.join(DATA_DIR, "agent-circle.json");
-export type Decision = { who: string; kind: "agent" | "human" | "autopay"; action: string; reason: string; sig?: string; at: number };
+/** One agent decision: what it read on-chain (obs), why (reason), what it sent (action + sig). */
+export type Decision = { who: string; kind: "agent" | "human" | "autopay"; action: string; reason: string; obs?: string; sig?: string; at: number };
 export type AgentRun = { circleId?: number; done: string[]; feed: Decision[] };
 
 const CONTRIB = 50;
@@ -87,7 +88,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
   const ali = personKey("Ali");
   const aliW = ali.publicKey.toBase58();
   const out: Decision[] = [];
-  const say = (who: string, kind: Decision["kind"], action: string, reason: string, sig?: string) => out.push({ who, kind, action, reason, sig, at: Date.now() });
+  const say = (who: string, kind: Decision["kind"], action: string, reason: string, sig?: string, obs?: string) => out.push({ who, kind, action, reason, sig, obs, at: Date.now() });
   const by = (n: string) => agents.find((a) => a.name === n)!;
   const c = r.circleId ? await getCircle(r.circleId) : null;
   const need = () => {
@@ -131,7 +132,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       // Policy: stake 10% of treasury, at least the required minimum, at most 60.
       const stake = Math.max(req, Math.min(60, Math.round(bal * 0.1)));
       const sig = await sendIxs([await ix.join(a.kp, circle, stake)], [a.kp]);
-      say(a.name, "agent", `join · stake ${stake}`, `Treasury ${bal.toFixed(0)} → staking ${stake} (10% policy, minimum ${req}${req < circle.minStake ? " thanks to reputation" : ""}).`, sig);
+      say(a.name, "agent", `join · stake ${stake}`, `Treasury ${bal.toFixed(0)} → staking ${stake} (10% policy, minimum ${req}${req < circle.minStake ? " thanks to reputation" : ""}).`, sig, `token balance(own wallet) = ${bal.toFixed(0)} tUSDC · reputation PDA: ${rep?.completed ?? 0} completed, ${rep?.defaults ?? 0} defaults`);
     }
     const rep = s.reputations.find((x) => x.wallet === aliW);
     const stake = Math.max(20, requiredStake(circle.minStake, rep));
@@ -153,6 +154,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     const compute = by("ComputeBot");
     const scraper = by("ScraperBot");
     const flaky = by("FlakyBot");
+    const obsOf = (n: string) => `token balance(${n}) = ${(rw[n] * CONTRIB).toFixed(0)} tUSDC · installment ${CONTRIB} · 5 rounds → runway ${rw[n].toFixed(1)}`;
     const trades: [Agent | "Ayşe", string, number, boolean, string, Decision["kind"]][] = [
       [compute, scraper.wallet, 15, true, `ScraperBot runway ${rw.ScraperBot.toFixed(1)} rounds ≥ 4 left: vouching.`, "agent"],
       [scraper, compute.wallet, 15, true, `ComputeBot runway ${rw.ComputeBot.toFixed(1)} rounds: safe, vouching.`, "agent"],
@@ -164,7 +166,8 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     for (const [who, member, amt, yes, why, kind] of trades) {
       const kp = who === "Ayşe" ? personKey("Ayşe") : who.kp;
       const sig = await sendIxs([await ix.trade(kp, circle, member, amt, yes)], [kp]);
-      say(who === "Ayşe" ? "Ayşe" : who.name, kind, `${yes ? "vouch" : "insure"} ${s.people[member]} · ${amt}`, why, sig);
+      const target = s.people[member];
+      say(who === "Ayşe" ? "Ayşe" : who.name, kind, `${yes ? "vouch" : "insure"} ${target} · ${amt}`, why, sig, kind === "agent" ? (rw[target] !== undefined ? obsOf(target) : `token delegate(${target}) = auto-pay agent · allowance ${(await allowanceOf(ali.publicKey)).amount} tUSDC`) : undefined);
     }
     return out;
   }
@@ -184,7 +187,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       if (m.member === aliW) {
         // The auto-pay agent signs with its own key; the token program checks Ali's allowance.
         const r = (await runAutopay(await getState(0), aliW)).find((x) => x.circle === circle.id);
-        if (r) say("Ali's auto-pay", "autopay", r.paid ? `contribute_for(Ali) · round ${circle.currentRound + 1}` : "can't pay", r.reason, r.sig);
+        if (r) say("Ali's auto-pay", "autopay", r.paid ? `contribute_for(Ali) · round ${circle.currentRound + 1}` : "can't pay", r.reason, r.sig, `circle.paid_mask: Ali unpaid · token delegate(Ali) = this agent`);
         else {
           const al = await allowanceOf(ali.publicKey);
           say("Ali's auto-pay", "autopay", "nothing due", `Allowance left ${al.amount} tUSDC.`);
@@ -194,11 +197,11 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       const a = agents.find((x) => x.wallet === m.member)!;
       const bal = await balance(a.kp);
       if (bal < CONTRIB || (skipFlaky && a.name === "FlakyBot")) {
-        say(a.name, "agent", "skip payment", `Treasury ${bal.toFixed(0)} tUSDC < ${CONTRIB} installment and no income this round. Cannot pay.`);
+        say(a.name, "agent", "skip payment", `Treasury ${bal.toFixed(0)} tUSDC < ${CONTRIB} installment and no income this round. Cannot pay.`, undefined, `token balance(own wallet) = ${bal.toFixed(0)} tUSDC · due ${CONTRIB}`);
         continue;
       }
       const sig = await sendIxs([await ix.contribute(a.kp, circle)], [a.kp]);
-      say(a.name, "agent", `pay round ${circle.currentRound + 1}`, `Treasury ${bal.toFixed(0)} ≥ ${CONTRIB}: paying keeps trust and reputation.`, sig);
+      say(a.name, "agent", `pay round ${circle.currentRound + 1}`, `Treasury ${bal.toFixed(0)} ≥ ${CONTRIB}: paying keeps trust and reputation.`, sig, `circle.paid_mask bit ${circle.currentRound + 1} empty · token balance(own wallet) = ${bal.toFixed(0)} tUSDC`);
     }
   };
   const payout = async (circleId: number) => {
@@ -223,7 +226,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     const trader = by("TraderBot");
     const bal = await balance(flaky.kp);
     const sig = await sendIxs([await ix.trade(trader.kp, circle, flaky.wallet, 20, false)], [trader.kp]);
-    say("TraderBot", "agent", "insure FlakyBot · +20", `Early warning: FlakyBot's on-chain treasury is ${bal.toFixed(0)} tUSDC, below one installment, and it hasn't paid round 2. Raising the hedge before the deadline.`, sig);
+    say("TraderBot", "agent", "insure FlakyBot · +20", `Early warning: FlakyBot's on-chain treasury is ${bal.toFixed(0)} tUSDC, below one installment, and it hasn't paid round 2. Raising the hedge before the deadline.`, sig, `token balance(FlakyBot) = ${bal.toFixed(0)} tUSDC < ${CONTRIB} · paid_mask round 2: FlakyBot unpaid`);
     return out;
   }
 
@@ -246,7 +249,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       }
     }
     if (!sig) throw new Error("Grace period has not passed on-chain yet; try again in a few seconds.");
-    say("TraderBot", "agent", "mark_default(FlakyBot)", "Deadline + 10 s grace passed on the cluster clock and FlakyBot's round-2 bit is still empty. Enforcing: its market settles NO.", sig);
+    say("TraderBot", "agent", "mark_default(FlakyBot)", "Deadline + 10 s grace passed on the cluster clock and FlakyBot's round-2 bit is still empty. Enforcing: its market settles NO.", sig, `Clock sysvar ${(await getState(0)).chainTime} > deadline + grace ${lateAfter(circle)} · paid_mask: FlakyBot unpaid`);
     circle = await getCircle(circle.id);
     await payout(circle.id);
     return out;
@@ -261,7 +264,7 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
       if (!a) continue;
       const sig = await sendIxs([await ix.claim(a.kp, circle, flaky.wallet)], [a.kp]);
       const won = Math.round((p.no / m.no) * (m.yes + m.no) * 100) / 100;
-      say(a.name, "agent", `claim +${won}`, `Insured ${p.no}, pool ${m.yes + m.no}: payout ${won} tUSDC (+${Math.round(won - p.no)} profit).`, sig);
+      say(a.name, "agent", `claim +${won}`, `Insured ${p.no}, pool ${m.yes + m.no}: payout ${won} tUSDC (+${Math.round(won - p.no)} profit).`, sig, `market(FlakyBot).outcome = NO · own position: ${p.no} NO`);
     }
     return out;
   }
@@ -300,4 +303,20 @@ async function step(id: string, r: AgentRun): Promise<Decision[]> {
     return out;
   }
   throw new Error("Unknown step");
+}
+
+/** Live balances of every agent wallet plus Ali's auto-pay allowance, for the /agents cards. */
+export async function agentWallets() {
+  const s = await getState();
+  const agents = agentsOf(s);
+  const ali = personKey("Ali").publicKey;
+  const [bals, sols, al] = await Promise.all([
+    Promise.all(agents.map((a) => balance(a.kp))),
+    conn.getMultipleAccountsInfo([...agents.map((a) => a.kp.publicKey), autopayKey().publicKey]),
+    allowanceOf(ali).catch(() => null),
+  ]);
+  return {
+    agents: Object.fromEntries(agents.map((a, i) => [a.wallet, { tusdc: bals[i], sol: (sols[i]?.lamports ?? 0) / 1e9 }])),
+    autopay: { wallet: autopayKey().publicKey.toBase58(), sol: (sols[agents.length]?.lamports ?? 0) / 1e9, principal: ali.toBase58(), allowance: al?.on ? al.amount : 0, balance: al?.balance ?? 0 },
+  };
 }

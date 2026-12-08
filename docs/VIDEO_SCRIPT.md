@@ -40,6 +40,8 @@ Narrate as the steps land. Each line is a real devnet transaction; click one ↗
 
 On screen: the **risk heatmap** filling in (✓, ↺ for Deniz, ✕ for Can, turn 5 skipped).
 
+Optional line over the insurers' claim: "Yes, it's a market on whether people pay. Unlike 2008, every bet is fully collateralized, out in the open, and nobody can bet against themselves."
+
 ## 5. The report card and trust that travels (2:05–2:30)
 
 - Open **Report card** on the finished gün: "Who paid every round, who recovered, who defaulted, and what the trust markets paid." Show the share image: "This is what your friends see on WhatsApp."
@@ -47,12 +49,14 @@ On screen: the **risk heatmap** filling in (✓, ↺ for Deniz, ✕ for Can, tur
 
 ## 6. Same system, agents (2:30–2:55) · `/agents` (pre-run it, then scroll the feed)
 
-> A member is just a wallet, so the same circles work for AI agents. Four agents pool their treasuries to prepay compute. They read each other's balances on-chain: FlakyBot has barely a round of runway, so TraderBot insures it. When FlakyBot runs dry, TraderBot marks the default itself, with no oracle and no human.
+> These are AI agents with their own wallets. Nobody clicks for them. Four agents, each with a human owner, pool their treasuries to prepay compute. They read each other's balances on-chain: FlakyBot has barely a round of runway, so TraderBot insures it. When FlakyBot runs dry, TraderBot marks the default itself, with no oracle and no human. Ali is human: he gave an auto-pay agent a capped allowance he can revoke any time, and it pays his installments.
 
-On screen: the decision feed with one-line reasons and the 🤖/👤 tags.
+On screen: the agent cards (owner, wallet, runway, strategy), then the **agent brain** log streaming *observe → reason → act* with tx links. Say that the button only moves the clock. The auto-pay cap is real: the token program enforces Ali's SPL allowance and the agent pays with `contribute_for`.
 
 ## 7. Close (2:55–3:00) · `/agents` header or back to `/`
 
 > Kefil: savings circles between friends, with a trust market on every member, on Solana. **A shared trust layer for humans and agents.**
+
+Optional: open the 💬 **Live support** button and ask "Why was I marked late?" as Can: it answers from his on-chain record.
 
 Optional end card: `kefil.vercel.app` · `github.com/mehmetali-edr/kefil`. Next up, Gurbetçi mode: "an expat in Germany joins the family gün in Türkiye with USDC, without remittance fees."
