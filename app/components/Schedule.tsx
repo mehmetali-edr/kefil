@@ -18,7 +18,7 @@ function nextDay(day: number, hour = 20) {
 }
 
 /** "Start a gün": name, installment (tUSDC or gold), period, first payment day/time, grace, place, hosts. */
-export function NewGun() {
+export function NewGun({ compact }: { compact?: boolean } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("Our monthly gün");
@@ -89,6 +89,13 @@ export function NewGun() {
     }
   }
 
+  useEffect(() => {
+    const o = () => setOpen(true);
+    window.addEventListener("kefil-new-gun", o);
+    return () => window.removeEventListener("kefil-new-gun", o);
+  }, []);
+
+  if (!open && compact) return null;
   if (!open)
     return (
       <div className="card pad row wrap between" style={{ gap: 14, marginBottom: 16 }}>
